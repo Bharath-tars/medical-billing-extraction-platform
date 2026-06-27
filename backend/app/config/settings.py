@@ -20,6 +20,13 @@ class Settings(BaseSettings):
     ENVIRONMENT: str = "development"
     WORKER_POLL_INTERVAL_SECONDS: int = 5
 
+    # Extraction agent
+    # Maximum agent turns (tool calls + final answer) per document. Large multi-record PDFs
+    # need many reads; with the batched ``read_pages`` tool a few dozen turns covers even
+    # 150+ page documents. Raised from the original 12, which caused MaxTurnsExceeded failures
+    # and silent under-extraction on the largest documents.
+    EXTRACTION_MAX_TURNS: int = 30
+
     # Reliability (M3)
     MAX_RETRIES: int = 3
     RETRY_BACKOFF_BASE_SECONDS: float = 2.0

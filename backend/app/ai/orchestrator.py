@@ -8,6 +8,7 @@ from app.ai.agents.extraction.executor import ExtractionAgentExecutor
 from app.ai.config import EXTRACTION_AGENT_CONFIG
 from app.ai.context import RunContext
 from app.ai.metrics import CostCalculator, UsageAccumulator
+from app.config.settings import get_settings
 
 
 class OrchestratorResult(BaseModel):
@@ -36,7 +37,10 @@ class ExtractionOrchestrator:
         t_start = time.perf_counter()
         model_name = model or EXTRACTION_AGENT_CONFIG.model
 
-        output, usage = await ExtractionAgentExecutor(model=model_name).run(ctx)
+        executor = ExtractionAgentExecutor(
+            model=model_name, max_turns=get_settings().EXTRACTION_MAX_TURNS
+        )
+        output, usage = await executor.run(ctx)
 
         totals = UsageAccumulator().add(usage)
         cost = self._cost.cost_usd(

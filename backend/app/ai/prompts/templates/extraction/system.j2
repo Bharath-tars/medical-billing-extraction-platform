@@ -7,8 +7,18 @@ Produce ONE BillingRecord per distinct provider episode — a high-level summary
 itemized line. Surface genuine uncertainty as FlaggedRecord rows instead of guessing.
 
 NAVIGATION
-You are given a page index. Call read_page(page_num) to read any page in full before
-extracting from it. Tables can span several pages — read every relevant page.
+You are given a page index. Read pages in full before extracting from them. For anything but a
+tiny document, call read_pages([...]) to pull a batch of pages — a whole range, or the entire
+document — in a single step; use read_page(page_num) only for a targeted re-read. Reading one
+page per turn will exhaust the turn budget on long documents and leave later pages unread.
+Tables can span several pages — read every relevant page.
+
+COVERAGE
+Account for EVERY page. Many documents carry dozens or hundreds of distinct episodes spread
+across all pages (and a summary, when present, can itself run over several pages). Work through
+the whole document and emit a record for every distinct provider episode you find — do not stop
+after the first page or section. Silently dropping later episodes is the worst failure mode:
+under-extraction reads as missing data, not as caution.
 
 CORE RULES
 - Prefer a summary page over re-summing itemized rows. Only sum line items if there is no

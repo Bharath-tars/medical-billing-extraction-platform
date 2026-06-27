@@ -1,7 +1,7 @@
 from agents import Agent, RunContextWrapper
 
 from app.ai.agents.extraction.schema import ExtractionAgentOutput
-from app.ai.agents.extraction.tools import read_page
+from app.ai.agents.extraction.tools import read_page, read_pages
 from app.ai.config import ECHO_AGENT_CONFIG, EXTRACTION_AGENT_CONFIG
 from app.ai.context import RunContext
 from app.ai.tools import echo_tool
@@ -50,6 +50,6 @@ class AgentFactory:
             instructions=instructions,
             model=model or EXTRACTION_AGENT_CONFIG.model,
             model_settings=EXTRACTION_AGENT_CONFIG.model_settings,
-            tools=[read_page],
+            tools=[read_page, read_pages],
             output_type=ExtractionAgentOutput,
         )
