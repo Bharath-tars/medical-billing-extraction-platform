@@ -124,8 +124,9 @@ The UI combines two channels:
   cost, duration, errors. Used on first load and re-fetched only when something material
   changes.
 - **SSE (`GET /jobs/events`)** — a cheap, continuously streamed map of
-  `job_id → { status, stage }` for the signed-in user. Drives every live status pill, the
-  stat-card counts, and the "Processing…" stage hints — without polling.
+  `job_id → { status, stage, progress }` for the signed-in user. Drives every live status pill, the
+  dashboard counts, the "Processing…" stage hints, and the **live progress bar + step log** on the
+  job detail page — without polling.
 
 The backend emits a frame only when something changes, with periodic `: ping` heartbeats in
 between, and re-applies the caller's identity (`identity_scope`) around every poll so the
@@ -213,9 +214,13 @@ extra REST calls — it's painted straight from the SSE feed.
   dashboard). Status cells are `LiveStatusBadge`es bound to the SSE feed; supports status
   filtering and cancelling `pending` jobs. Columns: File · Status · Records · Flagged · Cost ·
   Duration · Created · Action.
-- **`JobDetail`** — full metrics + records/flagged tables. The status badge tracks the live
-  feed; while a job is active it shows the current stage ("Reading PDF", "Extracting
-  records") and auto-refetches the full job the moment the live status changes.
+- **`JobDetail`** — full metrics + records/flagged tables. While a job is active it renders
+  `ProgressPanel` (a 0–100 bar + an accumulated step log of the agent's activity, fed by the
+  `progress`/`stage` SSE slice) instead of the table, and auto-refetches the full job the moment
+  the live status changes. The `RecordsTable` adds a **confidence** column (per-row badge; rows
+  `< 70%` tinted red, "flag for review", else green), and a completed job offers **`ExportCsvButton`**
+  — a client-side CSV download (Blob + `URL.createObjectURL`, with the confidence + review columns)
+  that opens directly in Excel.
 - **`UploadForm`** — file picker + "bypass cache" toggle; on success routes straight to
   `/jobs/:id` so the new job's progress can be watched live.
 - **`stageLabel()` (`lib/format.ts`)** — maps the worker's raw `stage` values

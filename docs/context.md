@@ -59,12 +59,15 @@ session, yet writes results under an RLS-correct identity (see [architecture.md]
   `recover_stalled`, `find_cached_by_fingerprint`), `JobService`, the full `/jobs` route set, SSE
   `/jobs/events`.
 - **Extraction:** `pypdf` loader → hand-orchestrated OpenAI Agents SDK agent with `read_page` /
-  batched `read_pages` tools and structured `BillingRecord`/`FlaggedRecord` output; per-job
-  `token_usage`/`cost_usd`/`processing_duration_seconds`.
+  batched `read_pages` tools and structured `BillingRecord`/`FlaggedRecord` output (each record with
+  a model-assigned `confidence`); per-job `token_usage`/`cost_usd`/`processing_duration_seconds`.
+  Runs via `Runner.run_streamed` to stream real 0–100 `progress` + activity messages.
 - **Reliability:** `RetryPolicy` (retryable-vs-fatal + backoff), stalled-job recovery, per-user
   content-hash caching with bypass.
-- **Frontend:** Next.js 15 App Router + Better Auth, dashboard/jobs/upload, single-connection SSE
-  live status.
+- **Frontend:** Next.js 15 App Router + Better Auth; enterprise shell (sidebar, indigo theme,
+  light/dark toggle); analytics dashboard vs. operational jobs list; single-connection SSE live
+  status with a **live progress bar + step log**, a per-row **confidence** column, and **CSV
+  export**.
 - **Tests:** unit (retry, services, metrics, token verifier) + integration (RLS isolation, full
   lifecycle incl. unhappy paths).
 

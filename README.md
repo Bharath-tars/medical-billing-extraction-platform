@@ -22,8 +22,12 @@ their own** jobs and results, enforced at the database layer by PostgreSQL Row-L
 - **Extract asynchronously.** A background worker pool claims the job, runs an OpenAI Agents SDK
   extraction agent over the document, and persists structured `BillingRecord` / `FlaggedRecord`
   rows plus run metrics (token usage, USD cost, wall-clock duration).
-- **See results live.** The dashboard streams job status/stage over Server-Sent Events and renders
-  the extracted line items and any flagged-for-review rows — scoped strictly to the owner.
+- **Watch it work, live.** While the worker runs, the job page streams **real, step-by-step
+  progress** over Server-Sent Events — a 0–100 bar plus a log of what the agent is doing
+  ("Reading pages 1–14", "Extracting structured records", "Extracted N records").
+- **Read, score, and export.** Each extracted row carries a **confidence score**; rows below 70%
+  are tinted red and marked "flag for review", the rest green. One click **exports the records to
+  CSV** (opens in Excel). Everything is scoped strictly to the owner.
 - **Stay isolated.** A request from user A can never read user B's data, even if an application
   `WHERE` clause is wrong or missing, because isolation is enforced by RLS policies in Postgres,
   not by trusting application code.
@@ -38,6 +42,8 @@ their own** jobs and results, enforced at the database layer by PostgreSQL Row-L
 | **Reliability** | Bounded retries with exponential backoff, stalled-job recovery, content-hash result caching | Transient LLM/API failures self-heal; identical re-uploads return instantly without re-spend. |
 | **Agent design** | Hand-written orchestration; a page-index prompt + on-demand `read_page` / batched `read_pages` tools; structured output | The model's context window is controlled and explainable on every turn; scales from 1-page to 190+-page documents. |
 | **Uncertainty** | Explicit `flagged` rows (severity + affected fields) instead of guessing | A flagged row scores better than a confident-wrong one — the failure mode that matters in legal work. |
+| **Confidence** | A model-produced `confidence` (0–1) per record; `< 70%` → red "flag for review", else green | The attorney sees, per row, how much to trust the extraction. |
+| **Transparency** | Live `progress` (0–100) + activity messages streamed from the agent's real tool calls | The user watches the pipeline (loading → reading pages → extracting → saving) in real time. |
 
 ---
 

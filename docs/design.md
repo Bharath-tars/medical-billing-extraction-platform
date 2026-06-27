@@ -176,6 +176,12 @@ rows should land in `records` with defensible values. The product reason: in leg
 confidently-wrong number is the worst outcome, so an honest flag beats a guess, but a system that
 flags everything has abdicated the extraction.
 
+On top of the binary flag, every `BillingRecord` carries a model-assigned **`confidence`** (0–1)
+scored against a rubric in `system.j2` (clear/unambiguous → high; inferred money fields or payer →
+lower). The UI surfaces it per row and treats `< 0.70` as "flag for review" (red), the rest green —
+so the attorney sees, at a glance, exactly which rows to double-check. Confidence and flagging are
+complementary: flagging marks structural ambiguity; confidence quantifies per-row trust.
+
 ---
 
 ## 4. Job Queue & Reliability
@@ -259,7 +265,11 @@ and results live. It is Next.js 15 App Router with a public auth area and an aut
 to FastAPI **directly** for REST and SSE (`credentials: include`); Next.js is the renderer, auth
 gate, and JWT-cookie minter, not a data proxy. Live status uses a **single** `EventSource` behind
 an external store (`useSyncExternalStore`) so a status change re-renders only the affected row,
-not the table. UI is shadcn/ui + Tailwind. AI coding assistance was used for component scaffolding
+not the table. The shell is an enterprise layout (left sidebar, indigo theme, light/dark toggle);
+the **Dashboard** is an analytics view (KPI tiles + charts) distinct from the **Jobs** operational
+list. While a job runs the detail page shows a **live progress bar + step log** driven by the
+`progress`/`stage` SSE slice; the records table shows the **confidence** column (red `< 70%`), and a
+completed job exports to **CSV** client-side. UI is shadcn/ui + Tailwind. AI coding assistance was used for component scaffolding
 and styling (see the Paxel report in §8); the working-knowledge bar, not design mastery, was the
 target. Detail in `docs/frontend.md`.
 

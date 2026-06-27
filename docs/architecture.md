@@ -240,7 +240,10 @@ cross users; `?bypass_cache=true` forces a fresh extraction.
 - **Endpoint:** `GET /jobs/events` ([routes/jobs.py](../backend/app/api/routes/jobs.py)) returns
   `text/event-stream`. It polls `job_service.list_job_status()` every ~1.5s **inside**
   `with identity_scope(user_id)` (so RLS scopes the stream to the caller), emits
-  `data: {job_id: {status, stage}}` **only when something changes**, with `: ping` heartbeats.
+  `data: {job_id: {status, stage, progress}}` **only when something changes**, with `: ping`
+  heartbeats. `progress` is a 0–100 percent and `stage` a human activity message ("Reading pages
+  1–14"), both advanced by the extraction agent in real time (see §7), so the job page renders a
+  live progress bar + step log.
 - **Client:** a single shared `EventSource` behind a small external store
   ([lib/live-jobs.tsx](../frontend/lib/live-jobs.tsx)) mounted once by `LiveJobsProvider` in the
   `(app)` layout. Leaf components subscribe to just their job's slice via `useSyncExternalStore`,
@@ -286,6 +289,13 @@ graph LR
 - **Output:** structured `BillingRecord` / `FlaggedRecord` (one record per provider episode;
   genuine ambiguity is flagged rather than guessed — see
   [extraction-agent skill](../.agents/skills/extraction-agent/SKILL.md) and [domain.md](domain.md)).
+  Every `BillingRecord` carries a model-assigned **`confidence`** (0–1, per the system-prompt
+  rubric); the UI colours rows `< 0.70` red ("flag for review") and the rest green.
+- **Live progress:** the executor runs the agent via `Runner.run_streamed` and reports real
+  progress from the agent's actual tool calls — a 0–100 percent + an activity message persisted to
+  the job's `progress`/`stage` columns through `JobDAO.update_progress` (under the owner identity,
+  so RLS still owns the writes) and streamed over SSE. Structured output isn't token-streamed, so
+  progress is step/page-level, not per-record.
 
 ---
 
