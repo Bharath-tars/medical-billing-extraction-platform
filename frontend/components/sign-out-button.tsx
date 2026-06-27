@@ -8,7 +8,7 @@ import { signOut } from "@/lib/auth-client";
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/ui/spinner";
 
-export function SignOutButton() {
+export function SignOutButton({ className }: { className?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
 
@@ -20,7 +20,13 @@ export function SignOutButton() {
   }
 
   return (
-    <Button variant="outline" size="sm" onClick={onClick} disabled={busy}>
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={onClick}
+      disabled={busy}
+      className={className}
+    >
       {busy ? <Spinner data-icon="inline-start" /> : <LogOut data-icon="inline-start" />}
       Sign out
     </Button>

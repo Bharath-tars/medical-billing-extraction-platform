@@ -4,9 +4,8 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 
 import { useJobs } from "@/lib/use-jobs";
-import { StatsCards } from "@/components/stats-cards";
 import { JobsTable } from "@/components/jobs-table";
-import { StatsSkeleton, JobsTableSkeleton } from "@/components/jobs-skeletons";
+import { JobsTableSkeleton } from "@/components/jobs-skeletons";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
@@ -14,12 +13,14 @@ export function JobsView() {
   const { jobs, loading, error, refresh } = useJobs();
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Jobs</h1>
           <p className="text-sm text-muted-foreground">
-            Every extraction you&apos;ve submitted. Statuses update live over SSE.
+            {loading
+              ? "Loading your documents…"
+              : `${jobs.length} ${jobs.length === 1 ? "document" : "documents"} — search, filter, and open any extraction. Statuses update live.`}
           </p>
         </div>
         <Button asChild>
@@ -39,12 +40,10 @@ export function JobsView() {
         </Alert>
       )}
 
-      {loading ? <StatsSkeleton /> : <StatsCards jobs={jobs} />}
-
       {loading ? (
-        <JobsTableSkeleton rows={6} />
+        <JobsTableSkeleton rows={8} />
       ) : (
-        <JobsTable jobs={jobs} onChanged={refresh} />
+        <JobsTable jobs={jobs} onChanged={refresh} showFilter showSearch />
       )}
     </div>
   );

@@ -5,14 +5,15 @@ import { Geist } from "next/font/google";
 import { cn } from "@/lib/utils";
 import { Toaster } from "@/components/ui/sonner";
 import { AppFooter } from "@/components/app-footer";
+import { ThemeProvider } from "@/components/theme-provider";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.BETTER_AUTH_URL ?? "http://localhost:3000"),
   title: {
-    default: "Medical Billing Extraction",
-    template: "%s · Built By Bharath",
+    default: "Billing Extraction Platform",
+    template: "%s · Billing Extraction",
   },
   description:
     "Upload medical billing PDFs and turn them into structured, reviewable billing records with AI-powered extraction.",
@@ -52,14 +53,25 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={cn("font-sans", geist.variable)}>
+    <html
+      lang="en"
+      className={cn("font-sans", geist.variable)}
+      suppressHydrationWarning
+    >
       <body
         className="flex min-h-screen flex-col bg-background text-foreground antialiased"
         suppressHydrationWarning
       >
-        {children}
-        <AppFooter />
-        <Toaster richColors position="top-center" />
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
+          {children}
+          <AppFooter />
+          <Toaster richColors position="top-center" />
+        </ThemeProvider>
       </body>
     </html>
   );

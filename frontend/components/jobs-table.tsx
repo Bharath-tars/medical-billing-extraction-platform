@@ -3,7 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Search } from "lucide-react";
 
 import { cancelJob } from "@/lib/api-client";
 import { useLiveSnapshot } from "@/lib/live-jobs";
@@ -11,6 +11,7 @@ import type { Job, JobStatus } from "@/lib/types";
 import { formatDateTime, formatDuration, formatMoney } from "@/lib/format";
 import { LiveStatusBadge } from "@/components/job-status-badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import {
   Table,
@@ -39,22 +40,30 @@ export interface JobsTableProps {
   jobs: Job[];
   onChanged?: () => void;
   showFilter?: boolean;
+  showSearch?: boolean;
 }
 
 /** Shared jobs table. Status pills bind to the live SSE feed; cancel acts on pending jobs. */
-export function JobsTable({ jobs, onChanged, showFilter = true }: JobsTableProps) {
+export function JobsTable({
+  jobs,
+  onChanged,
+  showFilter = true,
+  showSearch = false,
+}: JobsTableProps) {
   const [filter, setFilter] = useState("all");
+  const [query, setQuery] = useState("");
   const live = useLiveSnapshot();
 
   const effectiveStatus = (job: Job): JobStatus => live[job.job_id]?.status ?? job.status;
 
-  const visible = useMemo(
-    () =>
-      filter === "all"
-        ? jobs
-        : jobs.filter((j) => (live[j.job_id]?.status ?? j.status) === filter),
-    [jobs, live, filter],
-  );
+  const visible = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return jobs.filter((j) => {
+      const statusOk = filter === "all" || (live[j.job_id]?.status ?? j.status) === filter;
+      const searchOk = !q || j.pdf_filename.toLowerCase().includes(q);
+      return statusOk && searchOk;
+    });
+  }, [jobs, live, filter, query]);
 
   const cancel = useCallback(
     async (jobId: string) => {
@@ -70,21 +79,40 @@ export function JobsTable({ jobs, onChanged, showFilter = true }: JobsTableProps
 
   return (
     <div className="flex flex-col gap-4">
-      {showFilter && (
-        <ToggleGroup
-          type="single"
-          value={filter}
-          onValueChange={(v) => v && setFilter(v)}
-          variant="outline"
-          size="sm"
-          className="w-fit"
-        >
-          {FILTERS.map((f) => (
-            <ToggleGroupItem key={f.value} value={f.value}>
-              {f.label}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
+      {(showFilter || showSearch) && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {showFilter ? (
+            <ToggleGroup
+              type="single"
+              value={filter}
+              onValueChange={(v) => v && setFilter(v)}
+              variant="outline"
+              size="sm"
+              className="w-fit"
+            >
+              {FILTERS.map((f) => (
+                <ToggleGroupItem key={f.value} value={f.value}>
+                  {f.label}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          ) : (
+            <span />
+          )}
+          {showSearch && (
+            <div className="relative w-full sm:w-64">
+              <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search by filename…"
+                className="pl-8"
+                aria-label="Search jobs by filename"
+              />
+            </div>
+          )}
+        </div>
       )}
 
       {visible.length === 0 ? (

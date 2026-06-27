@@ -4,24 +4,24 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 
 import { useJobs } from "@/lib/use-jobs";
-import { StatsCards } from "@/components/stats-cards";
-import { JobsTable } from "@/components/jobs-table";
-import { StatsSkeleton, JobsTableSkeleton } from "@/components/jobs-skeletons";
+import { KpiCards } from "@/components/kpi-cards";
+import { JobsOverTimeChart, StatusDonut } from "@/components/dashboard-charts";
+import { RecentActivity, FlaggedReview } from "@/components/dashboard-activity";
+import { StatsSkeleton } from "@/components/jobs-skeletons";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
-const RECENT_LIMIT = 5;
-
 export function DashboardView() {
-  const { jobs, loading, error, refresh } = useJobs();
+  const { jobs, loading, error } = useJobs();
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Overview</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
           <p className="text-sm text-muted-foreground">
-            Live snapshot of your extraction jobs, updated as workers process them.
+            Extraction analytics across your documents — updated live as workers finish.
           </p>
         </div>
         <Button asChild>
@@ -34,32 +34,36 @@ export function DashboardView() {
 
       {error && (
         <Alert variant="destructive">
-          <AlertTitle>Couldn&apos;t load your jobs</AlertTitle>
+          <AlertTitle>Couldn&apos;t load your analytics</AlertTitle>
           <AlertDescription>
             The dashboard will keep retrying. Check that the API is reachable.
           </AlertDescription>
         </Alert>
       )}
 
-      {loading ? <StatsSkeleton /> : <StatsCards jobs={jobs} />}
+      {loading ? (
+        <StatsSkeleton />
+      ) : (
+        <KpiCards jobs={jobs} />
+      )}
 
-      <section className="flex flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Recent jobs</h2>
-          <Button variant="link" asChild className="h-auto p-0">
-            <Link href="/jobs">View all</Link>
-          </Button>
+      {loading ? (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+          <Skeleton className="h-[320px] lg:col-span-2" />
+          <Skeleton className="h-[320px]" />
         </div>
-        {loading ? (
-          <JobsTableSkeleton rows={RECENT_LIMIT} />
-        ) : (
-          <JobsTable
-            jobs={jobs.slice(0, RECENT_LIMIT)}
-            onChanged={refresh}
-            showFilter={false}
-          />
-        )}
-      </section>
+      ) : (
+        <>
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <JobsOverTimeChart jobs={jobs} />
+            <StatusDonut jobs={jobs} />
+          </div>
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <RecentActivity jobs={jobs} />
+            <FlaggedReview jobs={jobs} />
+          </div>
+        </>
+      )}
     </div>
   );
 }
