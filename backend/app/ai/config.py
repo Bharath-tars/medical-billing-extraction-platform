@@ -26,4 +26,17 @@ ECHO_AGENT_CONFIG = AgentConfig(
     input_key="echo/user.j2",
 )
 
+# Extraction agent — structured BillingRecord/FlaggedRecord output over a billing PDF.
+# Model is overridable at build time (the service passes settings.OPENAI_MODEL); keep it in
+# the gpt-5.4 family and never a "-pro" variant.
+EXTRACTION_AGENT_CONFIG = AgentConfig(
+    model="gpt-5.4-mini",
+    model_settings=ModelSettings(
+        reasoning=Reasoning(effort="medium"),
+        verbosity="low",
+    ),
+    instructions_key="extraction/system.j2",
+    input_key="extraction/user.j2",
+)
+
 # Add further AgentConfig constants here for additional agents.

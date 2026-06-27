@@ -1,0 +1,9 @@
+Document ID: {{ doc_id }}
+Total pages: {{ total_pages }}
+
+Page index (page number, character count, preview):
+{{ page_index }}
+
+Read the pages you need in full with read_page(page_num) before extracting. Then return:
+- records: one BillingRecord per distinct provider episode, with defensible values.
+- flagged: FlaggedRecord rows for genuine ambiguity only.

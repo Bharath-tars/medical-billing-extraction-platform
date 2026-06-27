@@ -4,40 +4,52 @@ import time
 
 from pydantic import BaseModel, Field
 
-from app.ai.agents.echo.executor import EchoAgentExecutor
+from app.ai.agents.extraction.executor import ExtractionAgentExecutor
+from app.ai.config import EXTRACTION_AGENT_CONFIG
 from app.ai.context import RunContext
-from app.ai.types import RunMetrics
+from app.ai.metrics import CostCalculator, UsageAccumulator
 
 
 class OrchestratorResult(BaseModel):
-    """Combined outputs and metrics for one document run."""
+    """Combined extraction output and run metrics for one document."""
 
-    echo_result: str | None = None
-    billing_records: list[dict] = Field(default_factory=list)
-    run_metrics: dict[str, RunMetrics] = Field(default_factory=dict)
-    wall_clock_seconds: float = 0.0
+    records: list[dict] = Field(default_factory=list)
+    flagged: list[dict] = Field(default_factory=list)
+    token_usage: dict = Field(default_factory=dict)
+    cost_usd: float = 0.0
+    processing_duration_seconds: float = 0.0
 
 
 class ExtractionOrchestrator:
-    """Runs the extraction pipeline for one document.
+    """Runs the extraction pipeline for one document and aggregates metrics.
 
-    Wire additional executors here as you extend the pipeline; attach outputs on
-    `RunContext` when later stages need them, and aggregate metrics as you go.
+    Coordinates stages (currently one: the extraction agent) and owns metric aggregation.
+    Add stages by running further executors and attaching their outputs to ``RunContext``.
+    Collaborators (executor, cost calculator) are injectable for testing.
     """
 
-    async def run(self, ctx: RunContext) -> OrchestratorResult:
-        """Run pipeline stages and return combined result."""
+    def __init__(self, *, cost_calculator: CostCalculator | None = None) -> None:
+        self._cost = cost_calculator or CostCalculator()
+
+    async def run(self, ctx: RunContext, *, model: str | None = None) -> OrchestratorResult:
+        """Run pipeline stages and return combined records, flags, and metrics."""
         t_start = time.perf_counter()
-        metrics: dict[str, RunMetrics] = {}
+        model_name = model or EXTRACTION_AGENT_CONFIG.model
 
-        echo_output, echo_usage = await EchoAgentExecutor().run(ctx)
-        # NOTE: echo_usage is a raw SDK Usage object. RunMetrics is our
-        # aggregated model. Decide how to bridge these as you build out
-        # the pipeline — see app/ai/types.py for RunMetrics definition.
+        output, usage = await ExtractionAgentExecutor(model=model_name).run(ctx)
 
-        return OrchestratorResult(
-            echo_result=echo_output,
-            billing_records=[],
-            run_metrics=metrics,
-            wall_clock_seconds=time.perf_counter() - t_start,
+        totals = UsageAccumulator().add(usage)
+        cost = self._cost.cost_usd(
+            model_name,
+            input_tokens=totals.input_tokens,
+            output_tokens=totals.output_tokens,
+            cached_input_tokens=totals.cached_input_tokens,
         )
+        return OrchestratorResult(
+            records=[record.model_dump() for record in output.records],
+            flagged=[flag.model_dump() for flag in output.flagged],
+            token_usage=totals.to_token_usage(),
+            cost_usd=cost,
+            processing_duration_seconds=round(time.perf_counter() - t_start, 3),
+        )
+
