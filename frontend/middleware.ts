@@ -15,7 +15,7 @@ export function middleware(request: NextRequest) {
   );
   if (!isProtected) return NextResponse.next();
 
-  const sessionCookie = getSessionCookie(request, { cookiePrefix: "bharath" });
+  const sessionCookie = getSessionCookie(request, { cookiePrefix: "billing" });
   if (!sessionCookie) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";

@@ -92,7 +92,8 @@ export const auth = betterAuth({
   },
   advanced: {
     // Allow the optimistic middleware cookie check to find the session cookie.
-    cookiePrefix: "bharath",
+    // Must stay in sync with the cookiePrefix in middleware.ts.
+    cookiePrefix: "billing",
   },
   plugins: [
     jwt({

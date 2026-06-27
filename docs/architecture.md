@@ -81,7 +81,7 @@ sequenceDiagram
 
 - **Better Auth** (in the Next.js app) owns session creation/validation. Email/password with a
   **native `crypto.scrypt`** hasher (see [lib/auth.ts](../frontend/lib/auth.ts)); sessions are
-  `httpOnly` cookies under the `bharath.` prefix, stored in Postgres.
+  `httpOnly` cookies under the `billing.` prefix, stored in Postgres.
 - The **FastAPI API** does **not** share a session table. Instead Better Auth's `jwt` plugin
   issues a short-lived **EdDSA JWT** (`sub` = user id) and publishes the public keys at
   `/api/auth/jwks`. The browser carries that JWT to the API in the `httpOnly` **`billing.jwt`**

@@ -86,7 +86,7 @@ graph TD
 
 ## 3. Authentication & identity flow
 
-Better Auth owns the user session (cookie prefix `bharath.`). The FastAPI backend, however,
+Better Auth owns the user session (cookie prefix `billing.`). The FastAPI backend, however,
 authenticates each request with a **short-lived JWT** verified against Better Auth's published
 JWKS. The frontend bridges the two: after sign-in (and whenever the API returns `401`) it asks
 its own `/api/jwt-cookie` route to mint that JWT and store it in an **httpOnly** `billing.jwt`
