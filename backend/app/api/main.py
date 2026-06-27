@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app.api.routes import health, jobs
@@ -28,6 +29,16 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Medical Billing Extraction API", lifespan=lifespan)
+
+# The browser calls the API directly (cross-origin), presenting the Better Auth JWT cookie, so
+# the API must allow that specific origin with credentials. Never use "*" with credentials.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=get_settings().CORS_ALLOW_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 
 @app.exception_handler(BaseServiceException)
