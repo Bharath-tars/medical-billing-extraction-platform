@@ -27,6 +27,12 @@ class Settings(BaseSettings):
     # and silent under-extraction on the largest documents.
     EXTRACTION_MAX_TURNS: int = 30
 
+    # OCR fallback for scanned/image-only PDFs: pages with no extractable text are rendered and
+    # transcribed by the vision model (no system OCR binary), bounded by OCR_MAX_PAGES to cap the
+    # extra vision calls. Disable to keep extraction text-only.
+    OCR_ENABLED: bool = True
+    OCR_MAX_PAGES: int = 50
+
     # Reliability (M3)
     MAX_RETRIES: int = 3
     RETRY_BACKOFF_BASE_SECONDS: float = 2.0

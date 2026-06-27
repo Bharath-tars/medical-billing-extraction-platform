@@ -35,12 +35,21 @@ class ExtractionService(BaseService):
         super().__init__(context_manager)
         self.job_dao = JobDAO(context_manager)
         self.settings = get_settings()
-        self._loader: DocumentLoader = loader or PdfDocumentLoader()
+        self._loader: DocumentLoader = loader or self._default_loader()
         self._orchestrator = orchestrator or ExtractionOrchestrator()
         self._retry_policy = retry_policy or RetryPolicy(
             max_retries=self.settings.MAX_RETRIES,
             base_seconds=self.settings.RETRY_BACKOFF_BASE_SECONDS,
         )
+
+    def _default_loader(self) -> DocumentLoader:
+        """The pypdf loader, with a vision-OCR fallback for scanned pages when enabled."""
+        if not self.settings.OCR_ENABLED:
+            return PdfDocumentLoader()
+        from app.ai.loaders.vision_ocr import VisionOcr
+
+        ocr = VisionOcr(model=self.settings.OPENAI_MODEL)
+        return PdfDocumentLoader(ocr=ocr.ocr_page, max_ocr_pages=self.settings.OCR_MAX_PAGES)
 
     async def process_job(self, job_id: str) -> None:
         """Run the full extraction pipeline for a job. Must never raise."""
