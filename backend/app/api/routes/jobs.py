@@ -32,6 +32,7 @@ def _envelope(row: dict) -> dict:
         "job_id": row["id"],
         "status": row["status"],
         "stage": row.get("stage"),
+        "progress": row.get("progress"),
         "pdf_filename": row["pdf_filename"],
         "pdf_path": row["pdf_path"],
         "records": result.get("records", []),
@@ -146,7 +147,11 @@ async def stream_job_events(
                 with identity_scope(user_id):
                     rows = await container.job_service.list_job_status()
                 snapshot = {
-                    row["id"]: {"status": row["status"], "stage": row["stage"]}
+                    row["id"]: {
+                        "status": row["status"],
+                        "stage": row["stage"],
+                        "progress": row["progress"],
+                    }
                     for row in rows
                 }
                 payload = json.dumps(snapshot, separators=(",", ":"))

@@ -25,7 +25,8 @@
         "adjustment": null,
         "payments": null,
         "balance": null,
-        "page": "1-4"
+        "page": "1-4",
+        "confidence": 0.9
       }
     ],
     "flagged": [

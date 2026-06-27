@@ -41,7 +41,8 @@
         "adjustment": null,
         "payments": 31463.51,
         "balance": 0.0,
-        "page": "3-17"
+        "page": "3-17",
+        "confidence": 0.95
       }
     ],
     "flagged": []

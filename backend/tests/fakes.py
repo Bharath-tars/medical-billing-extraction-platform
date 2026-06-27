@@ -77,6 +77,14 @@ class FakeJobDAO:
         job["stage"] = stage
         self.calls.append(("update_stage", job_id, stage))
 
+    async def update_progress(self, job_id: str, percent: int, message: str) -> None:
+        job = self.jobs.get(job_id)
+        if job is None:
+            return
+        job["progress"] = percent
+        job["stage"] = message
+        self.calls.append(("update_progress", job_id, percent))
+
     async def cancel(self, job_id: str) -> bool:
         job = self.jobs.get(job_id)
         if job and job.get("status") == "pending":
@@ -123,7 +131,9 @@ class FakeOrchestrator:
         self._result = result
         self._error = error
 
-    async def run(self, ctx: Any, *, model: str | None = None) -> OrchestratorResult:
+    async def run(
+        self, ctx: Any, *, model: str | None = None, progress: Any = None
+    ) -> OrchestratorResult:
         if self._error is not None:
             raise self._error
         return self._result or OrchestratorResult(

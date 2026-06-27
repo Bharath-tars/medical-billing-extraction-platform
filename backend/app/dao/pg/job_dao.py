@@ -49,6 +49,7 @@ class JobDAO(BasePgDAO[Job]):
             "content_hash": orm.content_hash,
             "status": orm.status,
             "stage": orm.stage,
+            "progress": orm.progress,
             "result": orm.result,
             "error": orm.error,
             "retry_count": orm.retry_count,
@@ -133,6 +134,7 @@ class JobDAO(BasePgDAO[Job]):
         status: str,
         *,
         stage: str | None = None,
+        progress: int | None = None,
         result: dict | None = None,
         error: str | None = None,
         token_usage: dict | None = None,
@@ -153,6 +155,8 @@ class JobDAO(BasePgDAO[Job]):
             orm.status = status
             if stage is not None:
                 orm.stage = stage
+            if progress is not None:
+                orm.progress = progress
             if result is not None:
                 orm.result = result
             if error is not None:
@@ -187,20 +191,38 @@ class JobDAO(BasePgDAO[Job]):
                 .values(stage=stage, updated_at=utc_now())
             )
 
+    async def update_progress(self, job_id: str, percent: int, message: str) -> None:
+        """Advance a job's numeric ``progress`` (0–100) and its ``stage`` message together.
+
+        Called frequently from the extraction agent (per page read / phase) so the UI can show
+        a live progress bar + activity. Lightweight: writes only progress/stage/updated_at. RLS
+        scopes the update to the owner identity in context.
+        """
+        async with self.context_manager.session() as session:
+            await session.execute(
+                update(Job)
+                .where(Job.id == job_id)
+                .values(
+                    progress=max(0, min(100, percent)),
+                    stage=message,
+                    updated_at=utc_now(),
+                )
+            )
+
     async def list_status(self) -> list[dict]:
-        """Return a lightweight ``[{id, status, stage}]`` for the caller's jobs.
+        """Return a lightweight ``[{id, status, stage, progress}]`` for the caller's jobs.
 
         RLS scopes the rows to the caller. Used by the SSE stream so the live-status feed
         stays cheap (no result/metrics payloads).
         """
         async with self.context_manager.session() as session:
             res = await session.execute(
-                select(Job.id, Job.status, Job.stage)
+                select(Job.id, Job.status, Job.stage, Job.progress)
                 .order_by(Job.created_at.desc())
                 .limit(500)
             )
             return [
-                {"id": row.id, "status": row.status, "stage": row.stage}
+                {"id": row.id, "status": row.status, "stage": row.stage, "progress": row.progress}
                 for row in res.all()
             ]
 

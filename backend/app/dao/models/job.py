@@ -41,6 +41,8 @@ class Job(TimestampBase):
     # Free-text sub-step within ``processing`` (starting/loading_pdf/extracting/persisting/...),
     # advanced by the worker and streamed to the UI over SSE. NULL until a worker starts.
     stage: Mapped[str | None] = mapped_column(String, nullable=True)
+    # Numeric completion percent (0–100) advanced alongside ``stage`` for a live progress bar.
+    progress: Mapped[int | None] = mapped_column(Integer, nullable=True)
     result: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
     error: Mapped[str | None] = mapped_column(Text, nullable=True)
     retry_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)

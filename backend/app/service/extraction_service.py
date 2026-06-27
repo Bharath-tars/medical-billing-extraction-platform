@@ -50,19 +50,27 @@ class ExtractionService(BaseService):
                 self.logger.warning("process_job_missing", job_id=job_id)
                 return
 
-            await self.job_dao.update_stage(job_id, "starting")
-            await self.job_dao.update_stage(job_id, "loading_pdf")
+            # Live progress sink: the orchestrator/agent stream (percent, message) here as they
+            # work, and update_progress writes them to the job row for the SSE feed. Runs under
+            # the owner identity already set by the worker, so RLS owns the writes.
+            async def report(percent: int, message: str) -> None:
+                await self.job_dao.update_progress(job_id, percent, message)
+
+            await report(3, "Starting extraction")
+            await report(8, "Loading PDF")
             document = self._loader.load(job["pdf_path"], doc_id=job_id)
 
-            await self.job_dao.update_stage(job_id, "extracting")
             result = await self._orchestrator.run(
-                RunContext(document=document), model=self.settings.OPENAI_MODEL
+                RunContext(document=document),
+                model=self.settings.OPENAI_MODEL,
+                progress=report,
             )
 
             await self.job_dao.update_status(
                 job_id,
                 "completed",
                 stage="completed",
+                progress=100,
                 result={"records": result.records, "flagged": result.flagged},
                 token_usage=result.token_usage,
                 cost_usd=result.cost_usd,

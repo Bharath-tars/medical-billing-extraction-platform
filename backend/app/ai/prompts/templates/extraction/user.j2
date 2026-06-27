@@ -7,5 +7,6 @@ Page index (page number, character count, preview):
 Read the pages in full before extracting — use read_pages([...]) to pull a batch (or the whole
 document) at once, covering every page. Then return:
 - records: one BillingRecord per distinct provider episode across the ENTIRE document, with
-  defensible values. Do not stop early or drop later sections.
+  defensible values and a calibrated `confidence` (0.0–1.0) on each. Do not stop early or drop
+  later sections.
 - flagged: FlaggedRecord rows for genuine ambiguity only.

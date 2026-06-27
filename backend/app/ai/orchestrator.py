@@ -4,7 +4,7 @@ import time
 
 from pydantic import BaseModel, Field
 
-from app.ai.agents.extraction.executor import ExtractionAgentExecutor
+from app.ai.agents.extraction.executor import ExtractionAgentExecutor, ProgressFn
 from app.ai.config import EXTRACTION_AGENT_CONFIG
 from app.ai.context import RunContext
 from app.ai.metrics import CostCalculator, UsageAccumulator
@@ -32,15 +32,24 @@ class ExtractionOrchestrator:
     def __init__(self, *, cost_calculator: CostCalculator | None = None) -> None:
         self._cost = cost_calculator or CostCalculator()
 
-    async def run(self, ctx: RunContext, *, model: str | None = None) -> OrchestratorResult:
-        """Run pipeline stages and return combined records, flags, and metrics."""
+    async def run(
+        self,
+        ctx: RunContext,
+        *,
+        model: str | None = None,
+        progress: ProgressFn | None = None,
+    ) -> OrchestratorResult:
+        """Run pipeline stages and return combined records, flags, and metrics.
+
+        ``progress`` (when given) receives live (percent, message) updates as the agent runs.
+        """
         t_start = time.perf_counter()
         model_name = model or EXTRACTION_AGENT_CONFIG.model
 
         executor = ExtractionAgentExecutor(
             model=model_name, max_turns=get_settings().EXTRACTION_MAX_TURNS
         )
-        output, usage = await executor.run(ctx)
+        output, usage = await executor.run(ctx, progress=progress)
 
         totals = UsageAccumulator().add(usage)
         cost = self._cost.cost_usd(

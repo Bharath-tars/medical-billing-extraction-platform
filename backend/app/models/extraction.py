@@ -74,6 +74,16 @@ class BillingRecord(BaseModel):
     page: str = Field(
         description='Source page(s) as a string, e.g. "12" or "12-14".',
     )
+    confidence: float | None = Field(
+        default=None,
+        ge=0.0,
+        le=1.0,
+        description=(
+            "Your confidence in this record's accuracy, 0.0–1.0. 1.0 = every field clearly "
+            "stated and unambiguous; lower as fields are inferred, ambiguous, or assumed. "
+            "Required on every record."
+        ),
+    )
 
 
 class FlaggedRecord(BaseModel):

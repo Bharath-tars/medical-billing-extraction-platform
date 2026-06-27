@@ -31,6 +31,7 @@ class JobBillingRecord(BaseModel):
     payments: Optional[float] = None
     balance: Optional[float] = None
     page: Optional[str] = None
+    confidence: Optional[float] = None
 
 
 class JobFlaggedRecord(BaseModel):
@@ -63,6 +64,7 @@ class JobModel(BaseModel):
     records: list[JobBillingRecord]
     flagged: list[JobFlaggedRecord]
     stage: Optional[str] = None
+    progress: Optional[int] = None
     created_at: Optional[str] = None
     completed_at: Optional[str] = None
     token_usage: Optional[TokenUsage] = None

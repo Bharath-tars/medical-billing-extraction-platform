@@ -40,7 +40,8 @@
         "adjustment": 1897.76,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "8"
+        "page": "8",
+        "confidence": 0.89
       },
       {
         "treatment_date": "01/28/2021 to 02/22/2021",
@@ -68,7 +69,8 @@
         "adjustment": 1472.59,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "8-9"
+        "page": "8-9",
+        "confidence": 0.92
       },
       {
         "treatment_date": "02/23/2021 to 03/20/2021",
@@ -93,7 +95,8 @@
         "adjustment": 1645.37,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "9"
+        "page": "9",
+        "confidence": 0.61
       },
       {
         "treatment_date": "03/21/2021 to 04/19/2021",
@@ -120,7 +123,8 @@
         "adjustment": 1458.04,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "9-10"
+        "page": "9-10",
+        "confidence": 0.86
       },
       {
         "treatment_date": "04/20/2021 to 05/21/2021",
@@ -149,7 +153,8 @@
         "adjustment": 2461.05,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "10"
+        "page": "10",
+        "confidence": 0.81
       },
       {
         "treatment_date": "05/22/2021 to 06/20/2021",
@@ -176,7 +181,8 @@
         "adjustment": 2858.79,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "11"
+        "page": "11",
+        "confidence": 0.98
       },
       {
         "treatment_date": "06/21/2021 to 07/21/2021",
@@ -201,7 +207,8 @@
         "adjustment": 590.9,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "11-12"
+        "page": "11-12",
+        "confidence": 0.82
       },
       {
         "treatment_date": "07/22/2021 to 08/16/2021",
@@ -226,7 +233,8 @@
         "adjustment": 1255.1,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "12"
+        "page": "12",
+        "confidence": 0.93
       },
       {
         "treatment_date": "08/17/2021 to 09/16/2021",
@@ -250,7 +258,8 @@
         "adjustment": 1126.55,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "13"
+        "page": "13",
+        "confidence": 0.84
       },
       {
         "treatment_date": "09/17/2021 to 10/15/2021",
@@ -276,7 +285,8 @@
         "adjustment": 1215.99,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "13-14"
+        "page": "13-14",
+        "confidence": 0.95
       },
       {
         "treatment_date": "10/16/2021 to 11/16/2021",
@@ -303,7 +313,8 @@
         "adjustment": 1196.3,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "14-15"
+        "page": "14-15",
+        "confidence": 0.82
       },
       {
         "treatment_date": "11/17/2021 to 12/15/2021",
@@ -331,7 +342,8 @@
         "adjustment": 1475.41,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "15"
+        "page": "15",
+        "confidence": 0.95
       },
       {
         "treatment_date": "05/02/2022 to 05/28/2022",
@@ -361,7 +373,8 @@
         "adjustment": 1641.94,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "16"
+        "page": "16",
+        "confidence": 0.66
       },
       {
         "treatment_date": "05/29/2022 to 06/30/2022",
@@ -389,7 +402,8 @@
         "adjustment": 718.56,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "16-17"
+        "page": "16-17",
+        "confidence": 0.81
       },
       {
         "treatment_date": "07/01/2022 to 08/02/2022",
@@ -408,7 +422,8 @@
         "adjustment": 1169.37,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "17-18"
+        "page": "17-18",
+        "confidence": 0.95
       },
       {
         "treatment_date": "08/03/2022 to 09/01/2022",
@@ -437,7 +452,8 @@
         "adjustment": 1916.45,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "18-19"
+        "page": "18-19",
+        "confidence": 0.81
       },
       {
         "treatment_date": "09/02/2022 to 09/29/2022",
@@ -465,7 +481,8 @@
         "adjustment": 1700.82,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "19-20"
+        "page": "19-20",
+        "confidence": 0.47
       },
       {
         "treatment_date": "09/30/2022 to 10/31/2022",
@@ -493,7 +510,8 @@
         "adjustment": 1576.64,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "20-21"
+        "page": "20-21",
+        "confidence": 0.86
       },
       {
         "treatment_date": "11/01/2022 to 12/01/2022",
@@ -523,7 +541,8 @@
         "adjustment": 2882.9,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "21"
+        "page": "21",
+        "confidence": 0.91
       },
       {
         "treatment_date": "12/02/2022 to 01/03/2023",
@@ -548,7 +567,8 @@
         "adjustment": 2169.63,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "21-22"
+        "page": "21-22",
+        "confidence": 0.95
       },
       {
         "treatment_date": "01/04/2023 to 02/01/2023",
@@ -578,7 +598,8 @@
         "adjustment": 602.71,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "22"
+        "page": "22",
+        "confidence": 0.9
       },
       {
         "treatment_date": "02/02/2023 to 02/28/2023",
@@ -605,7 +626,8 @@
         "adjustment": 1912.03,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "22-23"
+        "page": "22-23",
+        "confidence": 0.93
       },
       {
         "treatment_date": "03/01/2023 to 03/26/2023",
@@ -634,7 +656,8 @@
         "adjustment": 4404.84,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "23-24"
+        "page": "23-24",
+        "confidence": 0.8
       },
       {
         "treatment_date": "08/31/2023 to 09/30/2023",
@@ -663,7 +686,8 @@
         "adjustment": 2081.19,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "25-26"
+        "page": "25-26",
+        "confidence": 0.86
       },
       {
         "treatment_date": "10/01/2023 to 10/30/2023",
@@ -689,7 +713,8 @@
         "adjustment": 825.75,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "26"
+        "page": "26",
+        "confidence": 0.62
       },
       {
         "treatment_date": "10/31/2023 to 11/28/2023",
@@ -711,7 +736,8 @@
         "adjustment": 1660.11,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "26-27"
+        "page": "26-27",
+        "confidence": 0.98
       },
       {
         "treatment_date": "11/29/2023 to 12/25/2023",
@@ -736,7 +762,8 @@
         "adjustment": 1736.14,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "27-28"
+        "page": "27-28",
+        "confidence": 0.95
       },
       {
         "treatment_date": "12/26/2023 to 01/26/2024",
@@ -765,7 +792,8 @@
         "adjustment": 2298.34,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "28-29"
+        "page": "28-29",
+        "confidence": 0.89
       },
       {
         "treatment_date": "01/27/2024 to 02/28/2024",
@@ -792,7 +820,8 @@
         "adjustment": 2171.18,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "29"
+        "page": "29",
+        "confidence": 0.92
       },
       {
         "treatment_date": "02/29/2024 to 04/01/2024",
@@ -821,7 +850,8 @@
         "adjustment": 2752.09,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "29-30"
+        "page": "29-30",
+        "confidence": 0.86
       },
       {
         "treatment_date": "04/02/2024 to 05/03/2024",
@@ -847,7 +877,8 @@
         "adjustment": 1184.49,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "30"
+        "page": "30",
+        "confidence": 0.89
       },
       {
         "treatment_date": "05/04/2024 to 06/03/2024",
@@ -872,7 +903,8 @@
         "adjustment": 1903.24,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "31"
+        "page": "31",
+        "confidence": 0.96
       },
       {
         "treatment_date": "06/04/2024 to 07/05/2024",
@@ -898,7 +930,8 @@
         "adjustment": 982.41,
         "payments": 0.0,
         "balance": 0.0,
-        "page": "31-33"
+        "page": "31-33",
+        "confidence": 0.93
       }
     ],
     "flagged": []

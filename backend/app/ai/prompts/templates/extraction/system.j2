@@ -50,5 +50,14 @@ are unresolvable; a payment exists but the payer is genuinely undeterminable; to
 cannot be found at all; or column-to-value mapping is ambiguous. Most rows should land in
 records with defensible values — do not flag everything.
 
+CONFIDENCE
+Assign every BillingRecord a `confidence` from 0.0 to 1.0 — how sure you are the record is correct:
+- 0.90-1.00: every field clearly printed, unambiguous column mapping, standard format.
+- 0.70-0.89: minor inference but safe (e.g. a missing description, an obvious date format).
+- 0.50-0.69: a money field or payer was inferred or assumed, or a column mapping was uncertain.
+- below 0.50: significant guesswork — usually pair this with a FlaggedRecord.
+Be honest and calibrated; do not default everything to high. A row below 0.70 signals a human
+should double-check it.
+
 OUTPUT
 Return only the structured records and flagged lists.
