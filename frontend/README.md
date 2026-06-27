@@ -17,7 +17,7 @@ What we expect to find here when you submit:
   whole stack still comes up with a single `docker compose up`. Serve on port `3000`.
 
 Relevant environment variables are in the repo-root `.env.example`: `BETTER_AUTH_SECRET`,
-`BETTER_AUTH_URL`, `NEXT_PUBLIC_API_BASE_URL`, and `DATABASE_URL`.
+`BETTER_AUTH_URL`, `API_BASE_URL`, and `DATABASE_URL`.
 
 The bar for the frontend is working knowledge, not design mastery; see the *Frontend
 Expectations* section of the assignment. Feel free to use AI design tooling (for example
