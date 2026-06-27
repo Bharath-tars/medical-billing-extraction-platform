@@ -41,16 +41,15 @@ async def run_migrations_online() -> None:
     """Run migrations against a live database connection."""
     connectable = create_async_engine(get_url())
 
+    def do_run_migrations(sync_conn) -> None:
+        # begin_transaction() ensures the DDL is committed; without it the async
+        # connection is closed with the transaction still open and rolled back.
+        context.configure(connection=sync_conn, target_metadata=target_metadata)
+        with context.begin_transaction():
+            context.run_migrations()
+
     async with connectable.connect() as connection:
-        await connection.run_sync(
-            lambda sync_conn: context.configure(
-                connection=sync_conn,
-                target_metadata=target_metadata,
-            )
-        )
-        await connection.run_sync(
-            lambda sync_conn: context.run_migrations()
-        )
+        await connection.run_sync(do_run_migrations)
 
     await connectable.dispose()
 

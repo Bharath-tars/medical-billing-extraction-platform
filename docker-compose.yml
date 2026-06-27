@@ -22,6 +22,13 @@ services:
       postgres:
         condition: service_healthy
     env_file: .env
+    environment:
+      # The API verifies Better Auth's asymmetric JWTs against the JWKS it publishes.
+      # Inside the compose network the frontend is reachable as `web`, but the JWT's
+      # issuer/audience are the browser-facing origin (BETTER_AUTH_URL), so they differ.
+      AUTH_JWKS_URL: http://web:3000/api/auth/jwks
+      AUTH_JWT_ISSUER: http://localhost:3000
+      AUTH_JWT_AUDIENCE: http://localhost:3000
     volumes:
       - ./backend/pdfs:/app/pdfs
       - ./backend/scripts:/app/scripts
@@ -50,19 +57,19 @@ services:
     deploy:
       replicas: 2
 
-  # Add your Next.js + Better Auth frontend here and it will come up with the stack.
-  # It should build from ./frontend, serve on port 3000, and depend on postgres (and the
-  # api healthcheck if it calls the backend at startup). Example skeleton:
-  #
-  # web:
-  #   build: ./frontend
-  #   env_file: .env
-  #   depends_on:
-  #     api:
-  #       condition: service_healthy
-  #   ports:
-  #     - "3000:3000"
-  #   restart: on-failure
+  # Next.js + Better Auth frontend. Owns authentication and issues the JWT the browser
+  # sends to the API directly (no BFF). The browser reaches the API on the published host
+  # port (http://localhost:8000), which `API_BASE_URL` in .env already matches, so no
+  # override is needed for local compose.
+  web:
+    build: ./frontend
+    env_file: .env
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    restart: on-failure
 
 volumes:
   postgres_data:

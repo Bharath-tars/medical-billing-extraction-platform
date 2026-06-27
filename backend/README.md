@@ -32,6 +32,32 @@ Run the whole stack from the repo root with `docker compose up --build`; see the
 healthy. Inside the container everything lives under `/app`, so paths are unchanged from a
 flat layout.
 
+## Local development (uv + venv)
+
+To run the backend outside Docker, use the scripted runner [`run.sh`](run.sh). It manages an
+in-project virtualenv with [uv](https://docs.astral.sh/uv/) and **never touches system
+Python** — every command activates the venv first:
+
+```bash
+bash run.sh setup     # uv sync → create/refresh ./.venv and activate it
+bash run.sh lock      # regenerate uv.lock after changing dependencies
+bash run.sh migrate   # alembic upgrade head
+bash run.sh api       # run the API (uvicorn via main.py)
+bash run.sh worker    # run the worker loop
+bash run.sh test      # run pytest
+bash run.sh shell     # open a shell with the venv activated
+```
+
+- The virtualenv lives at `backend/.venv` (uv-managed). Each `run.sh` command sources it, so
+  `python` / `alembic` / `pytest` resolve from the venv, not system Python.
+- If `uv` is not on your PATH, `run.sh` bootstraps it into `backend/.uv-tools` (a throwaway
+  tools venv). Both `.venv/` and `.uv-tools/` are git-ignored.
+- Env is loaded from the repo-root `.env` (or `.env.example`) so settings see
+  `OPENAI_API_KEY` and the two Postgres connection strings.
+- Docker uses the same uv toolchain (`Dockerfile` runs `uv sync` into `/app/.venv`), so local
+  and container environments match. **Run `bash run.sh lock` whenever you add a dependency**,
+  or the frozen Docker build (`uv sync --frozen`) will fail.
+
 ## Notes
 
 - The API and worker must connect as the RLS-enforced application DB role

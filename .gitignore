@@ -7,7 +7,7 @@ wheels/
 *.egg-info
 
 data
-
+.uv-tools
 # Virtual environments
 .venv
 
@@ -24,3 +24,6 @@ out/
 
 # Packaged exports
 *.zip
+
+# Runtime-uploaded PDFs (the shared mount volume); keep the dir, ignore contents
+backend/pdfs/*.pdf
