@@ -173,6 +173,8 @@ export interface components {
             balance?: number | null;
             /** Page */
             page?: string | null;
+            /** Confidence */
+            confidence?: number | null;
         };
         /**
          * JobFlaggedRecord
@@ -212,6 +214,8 @@ export interface components {
             flagged: components["schemas"]["JobFlaggedRecord"][];
             /** Stage */
             stage?: string | null;
+            /** Progress */
+            progress?: number | null;
             /** Created At */
             created_at?: string | null;
             /** Completed At */

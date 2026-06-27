@@ -1,5 +1,7 @@
 import type { BillingRecord } from "@/lib/types";
 import { formatMoney } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { ConfidenceBadge } from "@/components/confidence-badge";
 import {
   Table,
   TableBody,
@@ -39,11 +41,25 @@ export function RecordsTable({ records }: { records: BillingRecord[] }) {
             <TableHead className="text-right">Payments</TableHead>
             <TableHead className="text-right">Balance</TableHead>
             <TableHead>Page</TableHead>
+            <TableHead className="text-right">Confidence</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
           {records.map((r, i) => (
-            <TableRow key={i}>
+            <TableRow
+              key={i}
+              className={cn(
+                r.confidence != null &&
+                  (r.confidence < 0.7
+                    ? "bg-red-500/[0.06] hover:bg-red-500/10"
+                    : "bg-emerald-500/[0.04] hover:bg-emerald-500/[0.08]"),
+              )}
+              title={
+                r.confidence != null && r.confidence < 0.7
+                  ? "Low confidence — flag for review"
+                  : undefined
+              }
+            >
               <TableCell className="whitespace-nowrap">{dash(r.treatment_date)}</TableCell>
               <TableCell className="max-w-[180px] truncate">{dash(r.provider)}</TableCell>
               <TableCell className="font-mono text-xs">
@@ -55,6 +71,9 @@ export function RecordsTable({ records }: { records: BillingRecord[] }) {
               <TableCell className="text-right tabular-nums">{formatMoney(r.payments)}</TableCell>
               <TableCell className="text-right tabular-nums">{formatMoney(r.balance)}</TableCell>
               <TableCell className="text-muted-foreground">{dash(r.page)}</TableCell>
+              <TableCell className="text-right">
+                <ConfidenceBadge confidence={r.confidence} />
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Loader2, TriangleAlert } from "lucide-react";
+import { ArrowLeft, TriangleAlert } from "lucide-react";
 
 import { fetchJob } from "@/lib/api-client";
 import { useLiveStatus } from "@/lib/live-jobs";
@@ -12,11 +12,12 @@ import {
   formatDuration,
   formatMoney,
   formatNumber,
-  stageLabel,
 } from "@/lib/format";
 import { JobStatusBadge } from "@/components/job-status-badge";
 import { RecordsTable } from "@/components/records-table";
 import { FlaggedList } from "@/components/flagged-list";
+import { ProgressPanel } from "@/components/progress-panel";
+import { ExportCsvButton } from "@/components/export-csv-button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -120,6 +121,7 @@ export function JobDetail({ id }: { id: string }) {
 
   const status = live?.status ?? job.status;
   const stage = live?.stage ?? job.stage;
+  const progress = live?.progress ?? job.progress;
   const isActive = ACTIVE.has(status);
 
   return (
@@ -162,12 +164,14 @@ export function JobDetail({ id }: { id: string }) {
       )}
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Extracted records</h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold">Extracted records</h2>
+          {!isActive && job.records.length > 0 && (
+            <ExportCsvButton records={job.records} filename={job.pdf_filename} />
+          )}
+        </div>
         {isActive ? (
-          <div className="flex items-center gap-2 rounded-lg border border-dashed bg-muted/30 px-4 py-6 text-sm text-muted-foreground">
-            <Loader2 className="size-4 animate-spin" />
-            {stageLabel(stage) ?? "Extraction in progress"} — this page updates automatically.
-          </div>
+          <ProgressPanel stage={stage} progress={progress} />
         ) : (
           <RecordsTable records={job.records} />
         )}

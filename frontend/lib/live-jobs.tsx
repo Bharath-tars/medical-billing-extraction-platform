@@ -13,8 +13,8 @@ import {
 import { apiBase, refreshJwtCookie } from "@/lib/api-client";
 import type { JobStatus } from "@/lib/types";
 
-/** Live status/stage for a single job, streamed from the backend SSE feed. */
-export type LiveSlice = { status: JobStatus; stage: string | null };
+/** Live status/stage/progress for a single job, streamed from the backend SSE feed. */
+export type LiveSlice = { status: JobStatus; stage: string | null; progress: number | null };
 /** Map of ``job_id -> LiveSlice`` — the payload shape of each SSE message. */
 export type LiveSnapshot = Record<string, LiveSlice>;
 export type ConnectionState = "connecting" | "open" | "reconnecting";
@@ -107,10 +107,19 @@ class LiveJobsStore {
     for (const [id, slice] of Object.entries(parsed)) {
       seen.add(id);
       const prev = this.slices.get(id);
-      if (prev && prev.status === slice.status && prev.stage === (slice.stage ?? null)) {
+      if (
+        prev &&
+        prev.status === slice.status &&
+        prev.stage === (slice.stage ?? null) &&
+        prev.progress === (slice.progress ?? null)
+      ) {
         next[id] = prev; // unchanged — keep the stable reference
       } else {
-        const fresh: LiveSlice = { status: slice.status, stage: slice.stage ?? null };
+        const fresh: LiveSlice = {
+          status: slice.status,
+          stage: slice.stage ?? null,
+          progress: slice.progress ?? null,
+        };
         this.slices.set(id, fresh);
         next[id] = fresh;
         changed.push(id);
