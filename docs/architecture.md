@@ -3,6 +3,14 @@
 Technical reference for the Medical Billing Extraction Platform — the components, how they
 talk, and how per-user isolation is enforced end to end.
 
+> **Why the architecture is shaped this way (business outcomes).** The product serves legal and
+> insurance workflows where (1) a cross-client data leak is a confidentiality and compliance
+> incident, not just a bug, and (2) a confidently wrong number can mis-state a damages claim.
+> The two load-bearing decisions below — **database-enforced isolation** and an **explainable,
+> uncertainty-aware extraction agent** — map directly onto those two risks. Everything else
+> (a single Postgres as queue + store, a stateless API, a polling worker) is chosen to keep the
+> system small enough to operate and reason about under those constraints.
+
 > Companion docs: [techstack.md](techstack.md) (why each choice), [schema.md](schema.md) (data
 > model), [domain.md](domain.md) (extraction rules), [frontend.md](frontend.md) (web app).
 > [design.md](design.md) is the hand-written debrief document and the binding spec is
@@ -259,8 +267,22 @@ graph LR
   LangChain/LlamaIndex/CrewAI. Model **`gpt-5.4-mini`** (configurable via `OPENAI_MODEL`, kept in
   the `gpt-5.4` family, never `-pro`), reasoning effort `medium`, set in
   [config.py](../backend/app/ai/config.py).
+- **Navigation tools:** the agent is handed a compact **page index** (page number, char count,
+  preview) in its prompt and pulls full text on demand via two tools in
+  [tools.py](../backend/app/ai/agents/extraction/tools.py): `read_page(n)` for a targeted re-read
+  and **`read_pages([...])`** to batch a whole range (or the entire document) in one turn. The
+  agent therefore controls exactly what enters its context window each turn, and never blindly
+  loads an entire PDF.
 - **Prompts:** Jinja2 templates under `app/ai/prompts/templates/extraction/` (`system.j2` /
-  `user.j2`).
+  `user.j2`). The system prompt carries the domain rules plus an explicit **coverage** directive:
+  account for every page and emit a record for every distinct provider episode, because silent
+  under-extraction reads as missing data, not caution.
+- **Scaling to large documents:** the agent loop is bounded by `EXTRACTION_MAX_TURNS`
+  (default **30**, configurable; raised from a hardcoded 12). Combined with batched `read_pages`,
+  this lets a single agent run cover 150–400-record documents across 190+ pages without the
+  `MaxTurnsExceeded` failures and silent truncation that a one-page-per-turn reader hit. The
+  trade-off is per-document cost/latency on the largest files (the whole document enters context);
+  the natural next step for >200-page inputs is chunked orchestration with record de-duplication.
 - **Output:** structured `BillingRecord` / `FlaggedRecord` (one record per provider episode;
   genuine ambiguity is flagged rather than guessed — see
   [extraction-agent skill](../.agents/skills/extraction-agent/SKILL.md) and [domain.md](domain.md)).
@@ -331,3 +353,30 @@ Indexes: `idx_jobs_user_id`, `idx_jobs_user_content (user_id, content_hash)`. Se
 - **Secrets** (`OPENAI_API_KEY`, `BETTER_AUTH_SECRET`, DB credentials, app DSN) are **server-side
   only** — never `NEXT_PUBLIC_`, never returned to the browser, never logged. The browser holds
   only `httpOnly` cookies. One built image runs unchanged across environments.
+
+---
+
+## 12. References
+
+The non-obvious mechanisms above follow documented platform behaviour:
+
+- **Row-Level Security & `FORCE`** — PostgreSQL 16 Manual, *Row Security Policies*:
+  https://www.postgresql.org/docs/16/ddl-rowsecurity.html
+- **Transaction-local settings** — `set_config(name, value, is_local)` / `current_setting()`,
+  *System Administration Functions*: https://www.postgresql.org/docs/16/functions-admin.html
+- **Atomic queue claiming** — `SELECT … FOR UPDATE … SKIP LOCKED`, *SELECT*:
+  https://www.postgresql.org/docs/16/sql-select.html#SQL-FOR-UPDATE-SHARE
+- **Pooling caveat (why transaction-scope matters)** — PgBouncer pooling modes:
+  https://www.pgbouncer.org/features.html
+- **Asymmetric token verification** — RFC 7519 (JWT), RFC 7517 (JWK Set), RFC 8037 (EdDSA/Ed25519
+  for JOSE): https://datatracker.ietf.org/doc/html/rfc7519
+- **Access-control failure modes** — OWASP Top 10 A01:2021 Broken Access Control:
+  https://owasp.org/Top10/A01_2021-Broken_Access_Control/
+- **Server-Sent Events** — WHATWG HTML Living Standard, *Server-sent events*:
+  https://html.spec.whatwg.org/multipage/server-sent-events.html
+- **Async DB I/O** — SQLAlchemy 2.0 asyncio + asyncpg:
+  https://docs.sqlalchemy.org/en/20/orm/extensions/asyncio.html
+- **Schema migrations** — Alembic: https://alembic.sqlalchemy.org/en/latest/
+- **PDF text extraction** — pypdf: https://pypdf.readthedocs.io/
+- **Agent tool loop** — OpenAI Agents SDK (Python):
+  https://openai.github.io/openai-agents-python/

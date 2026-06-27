@@ -1,127 +1,155 @@
-# Medical Billing Records Platform
+# Medical Billing Extraction Platform
 
-Starter stack for the medical billing extraction take-home: a full-stack, multi-user
-platform where an authenticated user uploads PDFs and an async pipeline extracts structured
-billing records scoped strictly to that user. The full specification lives in
-**[ASSIGNMENT.md](ASSIGNMENT.md)**; read it first.
+An authenticated, multi-user platform where attorneys and paralegals upload medical-billing
+PDFs and receive structured, source-cited financial summaries — with every user seeing **only
+their own** jobs and results, enforced at the database layer by PostgreSQL Row-Level Security
+(RLS).
 
-You are extending this starter into a system with three parts:
-
-- a Next.js web frontend with Better Auth for sign up, sign in, and sessions (you add this)
-- a Python/FastAPI API and async worker (provided, stubbed) that does the extraction
-- Postgres with Row-Level Security for per-user isolation (you design the policies)
-
-> Per-user isolation must be enforced by RLS in the database, not by application-layer
-> `WHERE` clauses alone. See *The Backend Lever* in [ASSIGNMENT.md](ASSIGNMENT.md).
-
-## Repository layout
-
-```
-backend/         # Python API + worker (provided, stubbed) — see backend/README.md
-  app/
-    api/         # FastAPI app, routes, dependencies
-    config/      # Settings (pydantic-settings / .env)
-    core/        # DB provider, logging, context manager
-    dao/         # SQLAlchemy models and DAOs
-    models/      # Pydantic output types — extraction.py is the canonical shape
-    service/     # Business logic
-    ai/          # OpenAI Agents SDK tools, prompts, echo demo, orchestrator
-  alembic/       # Schema migrations (run via the API container entrypoint)
-  scripts/       # migrate.sh — runs alembic then exec's the process command
-  pdfs/          # shared upload volume (mounted into api + worker)
-  Dockerfile     # uv sync + .venv (Python 3.12)
-  main.py        # API entry (uvicorn)
-  worker.py      # Background worker loop
-frontend/        # YOU BUILD THIS — Next.js + Better Auth (placeholder README inside)
-docs/            # domain.md, schema.md, design.md (assignment references)
-data/            # sample PDFs + ground truth (when shipped; git-ignored)
-docker-compose.yml   # whole stack: postgres + api + worker (+ your web service)
-.env.example
-```
-
-The whole stack still comes up from the repo root with one `docker compose up`. Inside the
-containers the backend lives at `/app`, so paths are unchanged from a flat layout; the split
-is host-side only.
-
-## What is provided vs. what you build
-
-Provided (stubbed where noted): the Python API, worker, and Postgres, plus Alembic
-migrations, the Docker build, the AI `echo` demo, and `NotImplementedError` stubs for job
-lifecycle, extraction persistence, and worker claiming.
-
-You build: the Next.js frontend, the Better Auth integration, the RLS policies and the
-RLS-enforced application DB role, the identity plumbing that runs from auth through the API
-and database session down to the worker, and the extraction pipeline itself. Wire the
-frontend into `docker-compose.yml` so the whole stack still comes up with one command.
-
-## Prerequisites
-
-- Docker with Compose v2.
-- A `.env` is already provided, with a working `OPENAI_API_KEY` and the Postgres defaults.
-  Set `BETTER_AUTH_SECRET` to a real random value before running. `.env.example` documents
-  every variable, including the two database identities: an admin role for migrations and an
-  RLS-enforced application role for the API and worker.
-
-## Run with Docker Compose
-
-From the repo root:
-
-```bash
-docker compose up --build
-```
-
-- Postgres starts first, and is healthy before its dependents.
-- The API runs `scripts/migrate.sh` then `python main.py`, so migrations apply before
-  Uvicorn.
-- The worker waits until the API healthcheck passes (2 replicas by default).
-- The web service (Next.js), once you add it, serves the UI and Better Auth on port `3000`.
-
-PDF uploads use the `pdfs/` volume mounted at `/app/pdfs` inside the API and worker.
-
-## Smoke-test the stack
-
-1. Health (DB connectivity), a public endpoint:
-
-   ```bash
-   curl -s http://localhost:8000/health | python -m json.tool
-   ```
-
-   Expected: `{"status": "ok", "db": "ok"}`.
-
-2. Frontend and auth: open [http://localhost:3000](http://localhost:3000), sign up, sign in,
-   and upload a PDF. A job should appear, and once the worker finishes you should see its
-   extracted result, visible only to your account.
-
-3. Isolation check, the bar that matters: signed in as user A, try to fetch user B's job by
-   ID, both via the API and directly against the DB as the app role. You must get nothing.
-   See *The Isolation Guarantee* in [ASSIGNMENT.md](ASSIGNMENT.md).
-
-4. Backend API docs: [http://localhost:8000/docs](http://localhost:8000/docs) for Swagger
-   UI. The `/jobs` routes require authentication and return only the caller's data.
-
-5. Worker:
-
-   ```bash
-   docker compose logs worker --tail 30
-   ```
-
-   You should see structured `worker_started` logs and the polling loop, with no crash loop.
-
-Note: the `/jobs` routes ship as stubs (`NotImplementedError`) until you implement
-`JobService` and `JobDAO`. The working AI demo today is the `echo` path (`EchoAgentExecutor`
-plus `ExtractionOrchestrator`), wired for local experimentation and not yet hooked to HTTP
-job processing.
-
-## Tear down
-
-```bash
-docker compose down -v
-```
-
-`-v` removes the Postgres volume, giving you a fresh DB next time.
+> **Business context.** In litigation and insurance-dispute work, structured billing data is a
+> prerequisite for every downstream analysis (damages models, lien negotiation, demand
+> packages). The documents are messy — scanned ledgers, CMS-1500 forms, multi-provider
+> bundles, pharmacy printouts — and a silent error (a wrong amount, a missed adjustment, the
+> wrong provider) has real financial and legal consequences. Two properties therefore drive
+> every design decision here: **data isolation that holds even when application code is buggy**,
+> and **extraction that is honest about uncertainty** rather than confidently wrong.
 
 ---
 
-For milestones, evaluation criteria, the API contract, the RLS requirements, and
-deliverables, read **[ASSIGNMENT.md](ASSIGNMENT.md)**. Fill in
-**[docs/design.md](docs/design.md)** by hand and add a root **`AGENTS.md`**.
+## What it does
+
+- **Sign in and upload.** Email/password auth (Better Auth) on a Next.js 15 frontend; a signed-in
+  user uploads a billing PDF and a job is created, owned by that user.
+- **Extract asynchronously.** A background worker pool claims the job, runs an OpenAI Agents SDK
+  extraction agent over the document, and persists structured `BillingRecord` / `FlaggedRecord`
+  rows plus run metrics (token usage, USD cost, wall-clock duration).
+- **See results live.** The dashboard streams job status/stage over Server-Sent Events and renders
+  the extracted line items and any flagged-for-review rows — scoped strictly to the owner.
+- **Stay isolated.** A request from user A can never read user B's data, even if an application
+  `WHERE` clause is wrong or missing, because isolation is enforced by RLS policies in Postgres,
+  not by trusting application code.
+
+## Design highlights
+
+| Concern | Approach | Why it matters (outcome) |
+|---|---|---|
+| **Per-user isolation** | RLS `FORCE`d on `jobs`; app connects as a non-owner, non-`BYPASSRLS` role; identity set per-transaction via `SET LOCAL app.user_id` | Isolation survives application bugs and connection pooling — the security boundary is in the database, not the code path. |
+| **Worker identity** | Queue ops run under an `is_worker` flag; result writes run under the job owner's identity | A detached background process never becomes a hole that bypasses isolation. |
+| **Concurrency** | Single-statement claim with `FOR UPDATE SKIP LOCKED` over the `jobs` table | Two workers never double-process a job; no external broker (Redis/Celery) to operate. |
+| **Reliability** | Bounded retries with exponential backoff, stalled-job recovery, content-hash result caching | Transient LLM/API failures self-heal; identical re-uploads return instantly without re-spend. |
+| **Agent design** | Hand-written orchestration; a page-index prompt + on-demand `read_page` / batched `read_pages` tools; structured output | The model's context window is controlled and explainable on every turn; scales from 1-page to 190+-page documents. |
+| **Uncertainty** | Explicit `flagged` rows (severity + affected fields) instead of guessing | A flagged row scores better than a confident-wrong one — the failure mode that matters in legal work. |
+
+---
+
+## Architecture
+
+```mermaid
+graph LR
+    B[Browser] -->|same-origin: auth, /api/jwt-cookie| W[Next.js web :3000]
+    B -->|cross-origin REST + SSE, httpOnly JWT cookie| A[FastAPI api :8000]
+    W -->|JWKS at /api/auth/jwks| A
+    A -->|app role + SET LOCAL app.user_id| P[(Postgres 16 + RLS)]
+    K[worker x2] -->|claim/recover is_worker, process as owner| P
+    K -->|OpenAI Agents SDK| O[gpt-5.4-mini]
+    W -. Better Auth session/user tables .-> P
+```
+
+Four cooperating processes share **one** RLS-enabled Postgres, which is both the system of record
+and the job queue. Full detail in [docs/architecture.md](docs/architecture.md); the rationale for
+each technology choice is in [docs/techstack.md](docs/techstack.md).
+
+---
+
+## Quickstart
+
+### Prerequisites
+- Docker with Compose v2 (the one-command path), **or** Docker + Node 20+/pnpm + [uv](https://docs.astral.sh/uv/) for the native local path.
+- A repo-root `.env` (copy from [`.env.example`](.env.example)). Set `OPENAI_API_KEY` and a real
+  `BETTER_AUTH_SECRET`. Every variable and which side consumes it is documented in `.env.example`.
+
+### Option A — Docker Compose (whole stack, one command)
+```bash
+cp .env.example .env          # then set OPENAI_API_KEY + BETTER_AUTH_SECRET
+docker compose up --build
+```
+Brings up `postgres`, `api`, two `worker` replicas, and `web`. The API container runs migrations
+before serving. Open **http://localhost:3000**, sign up, and upload a PDF.
+
+### Option B — Native local run (Windows-friendly)
+Runs only Postgres in Docker (host port `5433`) and the app processes natively. One-time setup:
+```bash
+bash setup.sh                 # starts Postgres, writes .env.local, runs all migrations
+```
+Then three terminals:
+| Terminal | Command | URL |
+|---|---|---|
+| API | `cd backend && bash run.sh api` | http://localhost:8000 (`/docs` for Swagger) |
+| Worker | `cd backend && bash run.sh worker` | — |
+| Web | `cd frontend && pnpm dev` | http://localhost:3000 |
+
+---
+
+## First run, end to end
+1. Open **http://localhost:3000** → **Sign up** (email + password) → you land on the dashboard.
+2. **Upload** a billing PDF. A job appears in `pending`, then `processing` with a live stage
+   (`loading_pdf → extracting`), then `completed`.
+3. Open the job to see the extracted **billing records**, any **flagged** rows, and the run
+   **metrics** (tokens, cost, duration).
+
+## Smoke test & the isolation proof
+```bash
+# 1. Health (public): expects {"status":"ok","db":"ok"}
+curl -s http://localhost:8000/health
+
+# 2. Isolation (the bar that matters): as user A, request user B's job by id, both via the
+#    API and directly against the DB as the app role. You must get nothing — a job owned by
+#    another user is indistinguishable from one that does not exist (404).
+```
+The isolation guarantee is exercised automatically by the integration test
+[`test_rls_isolation.py`](backend/tests/integration/test_rls_isolation.py), which asserts both the
+API behaviour and the raw-DB behaviour as the RLS-subject role.
+
+## Tests
+```bash
+cd backend
+bash run.sh test tests/unit          # fast, no DB or network
+bash run.sh test tests/integration   # requires the local Postgres (setup.sh)
+```
+Coverage: retry classification, job/extraction service logic (with in-memory fakes), metrics/cost,
+JWT verification (unit); RLS cross-user isolation and the full job lifecycle incl. unhappy paths
+(integration).
+
+---
+
+## Repository layout
+```
+backend/        FastAPI API + async worker (Python 3.12, uv-managed)
+  app/api/      routes, auth/identity dependencies, response schema
+  app/service/  business logic (job lifecycle, extraction, retry policy)
+  app/dao/      data access only (SQL lives here)
+  app/ai/       agent, tools, prompts, orchestrator, metrics
+  app/core/     RLS identity context manager, DB, logging
+  alembic/      migrations (own the schema incl. RLS policies)
+  tests/        unit + integration
+frontend/       Next.js 15 (App Router) + Better Auth + shadcn/ui
+docs/           design.md (hand-written), architecture, domain, schema, techstack, frontend
+data/           sample PDFs + ground truth (git-ignored; evaluation only)
+docker-compose.yml  setup.sh  .env.example  AGENTS.md
+```
+
+## Documentation
+- **[docs/design.md](docs/design.md)** — the design write-up: auth topology, RLS enforcement,
+  agent design, reliability, and an honest accuracy/failure analysis.
+- **[docs/architecture.md](docs/architecture.md)** — components, identity flow, queue, extraction.
+- **[docs/techstack.md](docs/techstack.md)** — technology choices and rejected alternatives.
+- **[AGENTS.md](AGENTS.md)** — how to work in this repo (layout, run/test, conventions).
+
+## References
+- PostgreSQL — Row Security Policies: https://www.postgresql.org/docs/16/ddl-rowsecurity.html
+- PostgreSQL — `SELECT … FOR UPDATE … SKIP LOCKED`: https://www.postgresql.org/docs/16/sql-select.html#SQL-FOR-UPDATE-SHARE
+- RFC 7519 (JWT) / RFC 7517 (JWK Set): https://datatracker.ietf.org/doc/html/rfc7519
+- OWASP Top 10 (Broken Access Control): https://owasp.org/Top10/A01_2021-Broken_Access_Control/
+- The Twelve-Factor App (config): https://12factor.net/config
+- OpenAI Agents SDK (Python): https://openai.github.io/openai-agents-python/
+- Better Auth: https://www.better-auth.com/docs
+- Next.js App Router: https://nextjs.org/docs/app

@@ -14,8 +14,8 @@ app/
   core/      # DB provider, logging, context manager
   dao/       # SQLAlchemy models and DAOs
   models/    # Pydantic output types — extraction.py is the canonical shape
-  service/   # Business logic
-  ai/        # OpenAI Agents SDK tools, prompts, echo demo, orchestrator
+  service/   # Business logic (job lifecycle, extraction, retry policy)
+  ai/        # OpenAI Agents SDK agent, tools, prompts, orchestrator, metrics
 alembic/     # Schema migrations (run via the container entrypoint)
 scripts/     # migrate.sh — runs alembic then exec's the process command
 pdfs/        # shared upload volume (mounted into api + worker)
@@ -58,9 +58,19 @@ bash run.sh shell     # open a shell with the venv activated
   and container environments match. **Run `bash run.sh lock` whenever you add a dependency**,
   or the frozen Docker build (`uv sync --frozen`) will fail.
 
+## Tests
+
+```bash
+bash run.sh test tests/unit          # fast — no DB or network (fakes for DAO/loader/orchestrator)
+bash run.sh test tests/integration   # requires the local Postgres from ../setup.sh
+```
+
 ## Notes
 
-- The API and worker must connect as the RLS-enforced application DB role
-  (`APP_DB_CONNECTION_STRING`), not the migration or owner role. See `../ASSIGNMENT.md`.
-- The `/jobs` routes and the extraction pipeline ship as `NotImplementedError` stubs; that
-  is your work. The `echo` agent under `app/ai/` is a wiring example, not the solution.
+- The API and worker connect as the RLS-enforced application DB role
+  (`APP_DB_CONNECTION_STRING`), never the migration/owner role — so Row-Level Security always
+  applies. Migrations run as the owner role (`POSTGRES_CONNECTION_STRING`).
+- Identity reaches the database via a transaction-local `SET LOCAL app.user_id`; the worker
+  additionally sets `app.is_worker` only for the queue claim/recover statements.
+- `ExtractionService.process_job` never raises: it records failures on the job and keeps the
+  worker loop alive. Transient failures retry with backoff; fatal ones end in `failed`.

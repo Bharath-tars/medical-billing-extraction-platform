@@ -4,6 +4,14 @@ Why each technology was chosen, and the cross-cutting decisions (architecture st
 config, server-side secrets). Companion to [context.md](context.md); the binding spec is
 [ASSIGNMENT.md](../ASSIGNMENT.md). Where this and a source doc disagree, the source doc wins.
 
+> **Selection principle.** Each choice is judged against three business constraints, in order:
+> **(1) does it keep the per-user isolation boundary enforceable in one place?** (a leak is a
+> compliance incident); **(2) is it operable by a small team?** (fewer moving parts = fewer
+> failure modes in production); **(3) does it keep the LLM behaviour ours to explain and tune?**
+> (extraction quality is a product feature, not a vendor black box). The recurring pattern below
+> — one Postgres as store *and* queue, a stateless API, a polling worker, no orchestration
+> framework — falls out of optimising for those three rather than for maximum component count.
+
 ## TL;DR
 
 | Layer | Choice | One-line reason |
@@ -161,3 +169,15 @@ boundary and keeps the LLM key off the client.
 - **LLM orchestration frameworks** (LangChain, LlamaIndex, CrewAI, AutoGen) — disallowed and
   they hide the orchestration we must own; rejected.
 - **`gpt-5.4-pro` / any `-pro` variant** — explicitly disallowed; rejected.
+
+## 8. References
+
+- The Twelve-Factor App — *Config* (runtime env, not build-time): https://12factor.net/config
+- OWASP Top 10 A01:2021 — Broken Access Control: https://owasp.org/Top10/A01_2021-Broken_Access_Control/
+- OWASP ASVS (verification standard for the auth/secrets requirements): https://owasp.org/www-project-application-security-verification-standard/
+- PostgreSQL 16 — Row Security Policies: https://www.postgresql.org/docs/16/ddl-rowsecurity.html
+- PostgreSQL 16 — `FOR UPDATE … SKIP LOCKED`: https://www.postgresql.org/docs/16/sql-select.html#SQL-FOR-UPDATE-SHARE
+- Better Auth — sessions, JWT plugin, JWKS: https://www.better-auth.com/docs
+- Next.js — App Router & runtime vs. build-time env: https://nextjs.org/docs/app/building-your-application/configuring/environment-variables
+- FastAPI: https://fastapi.tiangolo.com/ · SQLAlchemy async: https://docs.sqlalchemy.org/en/20/orm/extensions/asyncio.html
+- OpenAI Agents SDK (Python): https://openai.github.io/openai-agents-python/
