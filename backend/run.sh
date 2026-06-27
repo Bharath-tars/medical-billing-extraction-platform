@@ -6,6 +6,7 @@
 #   bash run.sh setup     # create/update ./.venv from uv.lock (uv sync)
 #   bash run.sh lock      # regenerate uv.lock from pyproject.toml
 #   bash run.sh migrate   # alembic upgrade head (owner/migration role)
+#   bash run.sh seed      # seed the demo account (idempotent; needs Postgres + auth tables)
 #   bash run.sh api       # run the FastAPI app (uvicorn via main.py)
 #   bash run.sh worker    # run the background worker loop
 #   bash run.sh test      # run pytest
@@ -128,6 +129,13 @@ cmd_migrate() {
   alembic upgrade head
 }
 
+cmd_seed() {
+  ensure_uv
+  activate_venv
+  load_env
+  python -m app.scripts.seed_demo
+}
+
 cmd_api() {
   ensure_uv
   activate_venv
@@ -167,6 +175,7 @@ main() {
     setup)   cmd_setup ;;
     lock)    cmd_lock ;;
     migrate) cmd_migrate ;;
+    seed)    cmd_seed ;;
     api)     cmd_api ;;
     worker)  cmd_worker ;;
     test)    cmd_test "$@" ;;

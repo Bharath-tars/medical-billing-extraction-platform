@@ -1,0 +1,50 @@
+{
+  "pdf_filename": "riverside-clinic-invoice.pdf",
+  "status": "completed",
+  "created_days_ago": 1,
+  "processing_duration_seconds": 21.5,
+  "cost_usd": 0.0204,
+  "token_usage": {
+    "input": 8210,
+    "output": 4860,
+    "total": 13070,
+    "reasoning": 3600,
+    "cached_input": 512
+  },
+  "result": {
+    "records": [
+      {
+        "treatment_date": "01/04/2023 TO 12/31/2024",
+        "cpt_codes": [],
+        "description": "Pharmacy expense report / prescription fills",
+        "provider": "Mason Care Pharmacy",
+        "insurers": [],
+        "third_parties": [
+          "GoodRx",
+          "Omnisys Immunizations",
+          "Argus",
+          "My Rx Card",
+          "Express Scripts",
+          "Blink Health",
+          "Caremark",
+          "Paramount Lonestar",
+          "Cigna Healthspring",
+          "ScriptCycle",
+          "OptumRx",
+          "McKesson Health PBM",
+          "Allwin",
+          "Medco Health",
+          "SFS"
+        ],
+        "total_charges": 123717.2,
+        "ins_paid": 36477.46,
+        "adjustment": null,
+        "payments": 31463.51,
+        "balance": 0.0,
+        "page": "3-17"
+      }
+    ],
+    "flagged": []
+  },
+  "error": null
+}

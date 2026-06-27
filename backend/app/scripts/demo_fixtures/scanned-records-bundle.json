@@ -1,0 +1,17 @@
+{
+  "pdf_filename": "scanned-records-bundle.pdf",
+  "status": "failed",
+  "created_days_ago": 0,
+  "processing_duration_seconds": 6.4,
+  "cost_usd": 0.0,
+  "token_usage": {
+    "input": 1180,
+    "output": 0,
+    "total": 1180
+  },
+  "result": {
+    "records": [],
+    "flagged": []
+  },
+  "error": "Document yielded no extractable text (scanned/image-only PDF); OCR is out of scope."
+}

@@ -1,0 +1,48 @@
+{
+  "pdf_filename": "valley-pharmacy-statement.pdf",
+  "status": "completed",
+  "created_days_ago": 2,
+  "processing_duration_seconds": 25.1,
+  "cost_usd": 0.0172,
+  "token_usage": {
+    "input": 9880,
+    "output": 5240,
+    "total": 15120,
+    "reasoning": 4100,
+    "cached_input": 1024
+  },
+  "result": {
+    "records": [
+      {
+        "treatment_date": "01/01/2017 to 12/31/2024",
+        "cpt_codes": [],
+        "description": "Prescription history / billing records",
+        "provider": "Patton Compounding Pharmacy",
+        "insurers": [],
+        "third_parties": [],
+        "total_charges": null,
+        "ins_paid": null,
+        "adjustment": null,
+        "payments": null,
+        "balance": null,
+        "page": "1-4"
+      }
+    ],
+    "flagged": [
+      {
+        "row": 0,
+        "fields": [
+          "total_charges",
+          "ins_paid",
+          "adjustment",
+          "payments",
+          "balance"
+        ],
+        "reason": "Itemized pharmacy ledger spans many pages with no usable summary totals; charges/payments cannot be reliably aggregated from the available text without reviewing every line item in full.",
+        "page": "3-99",
+        "severity": "high"
+      }
+    ]
+  },
+  "error": null
+}

@@ -111,6 +111,12 @@ log "Installing frontend dependencies (pnpm) ..."
 log "Running Better Auth migration (user/session/account/verification/jwks) ..."
 ( cd frontend && set -a && source .env.local && set +a && pnpm auth:migrate )
 
+# ---- 5. Demo account (idempotent) -------------------------------------------
+# Seeds demo@billing.dev + a few completed/failed jobs so the dashboard shows real activity
+# on first run. Needs only Postgres + the auth tables (just migrated above).
+log "Seeding demo account (demo@billing.dev) ..."
+( cd backend && bash run.sh seed ) || warn "Demo seed skipped (re-run later with: cd backend && bash run.sh seed)"
+
 # ---- done --------------------------------------------------------------------
 log "Done."
 cat <<EOF
@@ -121,7 +127,8 @@ Start the stack in three terminals:
   Terminal 2 — worker             cd backend  && bash run.sh worker
   Terminal 3 — frontend (:3000)   cd frontend && pnpm dev
 
-Then open http://localhost:3000 and sign up.
+Then open http://localhost:3000 — sign up, or use the demo account:
+  email: demo@billing.dev    password: Demo1234!   (already has processed documents)
 
 Postgres runs in Docker as '${PG_CONTAINER}' on host port ${PG_PORT}.
   stop:  docker stop ${PG_CONTAINER}

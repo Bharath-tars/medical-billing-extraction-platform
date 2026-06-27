@@ -70,6 +70,30 @@ services:
     ports:
       - "3000:3000"
     restart: on-failure
+    healthcheck:
+      # /login is served only after `better-auth migrate && pnpm start` completes, so a
+      # healthy web means the Better Auth tables exist — which the seed below depends on.
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:3000/login || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+  # One-shot demo seed: creates demo@billing.dev + a few completed/failed jobs so a fresh
+  # stack shows real activity. Waits for the auth tables (web) and the jobs table (api),
+  # runs once, and exits. Idempotent — safe to re-run; never blocks the stack.
+  seed:
+    build: ./backend
+    command: ["python", "-m", "app.scripts.seed_demo"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    env_file: .env
+    restart: "no"
 
 volumes:
   postgres_data:
