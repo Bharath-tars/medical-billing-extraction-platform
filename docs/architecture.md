@@ -263,8 +263,11 @@ graph LR
 ```
 
 - **PDF → text:** [PdfDocumentLoader](../backend/app/ai/loaders/pdf_loader.py) uses **`pypdf`**
-  (`PdfReader.extract_text()`) behind a `DocumentLoader` strategy interface. Text-only — no OCR;
-  empty/scanned pages yield empty content for the agent to handle.
+  (`PdfReader.extract_text()`) behind a `DocumentLoader` strategy interface. A page that yields no
+  text is treated as a scan: it is rendered with **PyMuPDF** and transcribed by the **vision model**
+  ([vision_ocr.py](../backend/app/ai/loaders/vision_ocr.py)) — so scanned/image-only PDFs become
+  text the agent reads normally, with no Tesseract/system OCR binary. OCR is bounded by
+  `OCR_MAX_PAGES` and can be disabled with `OCR_ENABLED=false`.
 - **Text → structured records:** the **OpenAI Agents SDK** (`openai-agents`) with **hand-written
   orchestration** in [orchestrator.py](../backend/app/ai/orchestrator.py) — no
   LangChain/LlamaIndex/CrewAI. Model **`gpt-5.4-mini`** (configurable via `OPENAI_MODEL`, kept in

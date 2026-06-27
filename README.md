@@ -28,6 +28,8 @@ their own** jobs and results, enforced at the database layer by PostgreSQL Row-L
 - **Read, score, and export.** Each extracted row carries a **confidence score**; rows below 70%
   are tinted red and marked "flag for review", the rest green. One click **exports the records to
   CSV** (opens in Excel). Everything is scoped strictly to the owner.
+- **Handles scans.** Image-only / scanned PDFs are detected and read with **vision-model OCR**
+  (no Tesseract or system OCR binary), so a scanned bundle extracts instead of failing.
 - **Stay isolated.** A request from user A can never read user B's data, even if an application
   `WHERE` clause is wrong or missing, because isolation is enforced by RLS policies in Postgres,
   not by trusting application code.

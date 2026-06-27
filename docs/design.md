@@ -369,8 +369,10 @@ derived profile of how it was used is in the Paxel report:
 
 ## 10. Open Questions
 
-- **Scanned documents.** `pypdf` is text-only; image-only PDFs yield empty text. Is OCR in scope,
-  and what accuracy bar applies to scanned bills?
+- **Scanned documents.** Handled: pages with no `pypdf` text are rendered (PyMuPDF) and
+  transcribed by the vision model before extraction (`OCR_ENABLED`, capped by `OCR_MAX_PAGES`).
+  Open: the accuracy bar on scanned bills, and whether OCR's extra vision calls should count
+  toward the job's `cost_usd`/`token_usage` (today they don't).
 - **Very large documents.** What is the expected upper bound on pages/records? That decides
   whether single-agent batching suffices or chunked orchestration is required.
 - **Ground-truth conventions.** Confirming the intended `page` and date-format conventions would

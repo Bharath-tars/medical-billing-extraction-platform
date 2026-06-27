@@ -62,6 +62,8 @@ session, yet writes results under an RLS-correct identity (see [architecture.md]
   batched `read_pages` tools and structured `BillingRecord`/`FlaggedRecord` output (each record with
   a model-assigned `confidence`); per-job `token_usage`/`cost_usd`/`processing_duration_seconds`.
   Runs via `Runner.run_streamed` to stream real 0–100 `progress` + activity messages.
+  Scanned/image-only pages fall back to **vision-model OCR** (PyMuPDF render → transcribe), so a
+  scanned PDF extracts instead of coming back empty.
 - **Reliability:** `RetryPolicy` (retryable-vs-fatal + backoff), stalled-job recovery, per-user
   content-hash caching with bypass.
 - **Frontend:** Next.js 15 App Router + Better Auth; enterprise shell (sidebar, indigo theme,
