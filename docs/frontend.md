@@ -54,7 +54,7 @@ app/
 │
 └── api/
     ├── auth/[...all]/          # Better Auth handler
-    └── jwt-cookie/             # Mints the httpOnly bharath.jwt cookie for the API
+    └── jwt-cookie/             # Mints the httpOnly billing.jwt cookie for the API
 ```
 
 Each `page.tsx` is a thin server component (metadata + render); the interactive logic lives in
@@ -89,7 +89,7 @@ graph TD
 Better Auth owns the user session (cookie prefix `bharath.`). The FastAPI backend, however,
 authenticates each request with a **short-lived JWT** verified against Better Auth's published
 JWKS. The frontend bridges the two: after sign-in (and whenever the API returns `401`) it asks
-its own `/api/jwt-cookie` route to mint that JWT and store it in an **httpOnly** `bharath.jwt`
+its own `/api/jwt-cookie` route to mint that JWT and store it in an **httpOnly** `billing.jwt`
 cookie. Keeping the token httpOnly means client JS never sees it (XSS-safe) — which matters
 because the backend's per-user Row-Level Security hinges on the token's integrity.
 
@@ -103,8 +103,8 @@ sequenceDiagram
     B->>N: sign in (Better Auth) → session cookie
     B->>N: GET /api/jwt-cookie
     N->>N: auth.api.getToken(session)
-    N-->>B: Set-Cookie bharath.jwt (httpOnly, 1h)
-    B->>A: GET /jobs/  (cookie: bharath.jwt)
+    N-->>B: Set-Cookie billing.jwt (httpOnly, 1h)
+    B->>A: GET /jobs/  (cookie: billing.jwt)
     A->>J: fetch JWKS, verify JWT
     A->>A: SET LOCAL app.user_id (RLS scope)
     A-->>B: caller's jobs only
@@ -164,7 +164,7 @@ the stream persists across client-side navigations and is shared by every page.
   status change updates just that one badge, never the whole table.
 - **Connection state.** Exposes `connecting | open | reconnecting` for the header's live dot
   (`LiveIndicator`).
-- **Resilience.** Refreshes the `bharath.jwt` cookie before every (re)connect (the
+- **Resilience.** Refreshes the `billing.jwt` cookie before every (re)connect (the
   `EventSource` handshake carries only the cookie, no `Authorization` header), and reconnects
   with capped exponential backoff on error.
 
@@ -258,7 +258,7 @@ graph TD
 | `lib/use-jobs.ts` | REST job list kept fresh from the live feed |
 | `lib/api-client.ts` | Browser REST client with 401 re-mint + retry |
 | `lib/api.ts` | Server-only `getServerSession()` (auth gate) |
-| `app/api/jwt-cookie/route.ts` | Mints the httpOnly `bharath.jwt` for the API |
+| `app/api/jwt-cookie/route.ts` | Mints the httpOnly `billing.jwt` for the API |
 | `middleware.ts` | Edge auth guard for `/dashboard`, `/jobs`, `/upload` |
 | `components/{app-header,nav-links,live-indicator}.tsx` | Shell + navigation + live dot |
 | `components/{stats-cards,jobs-table,job-status-badge}.tsx` | Live stats, table, status pills |

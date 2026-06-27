@@ -18,7 +18,7 @@ export async function GET() {
   try {
     const { token } = await auth.api.getToken({ headers: await headers() });
     const jar = await cookies();
-    jar.set("bharath.jwt", token, {
+    jar.set("billing.jwt", token, {
       httpOnly: true,
       sameSite: "lax",
       secure: isProd,

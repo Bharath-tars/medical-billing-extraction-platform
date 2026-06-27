@@ -106,8 +106,10 @@ curl -s http://localhost:8000/health
 #    another user is indistinguishable from one that does not exist (404).
 ```
 The isolation guarantee is exercised automatically by the integration test
-[`test_rls_isolation.py`](backend/tests/integration/test_rls_isolation.py), which asserts both the
-API behaviour and the raw-DB behaviour as the RLS-subject role.
+[`test_rls_isolation.py`](backend/tests/integration/test_rls_isolation.py), which runs as the
+RLS-subject `billing_app` role and asserts that one user cannot read another's job, that an unset
+identity is default-denied, and that `WITH CHECK` blocks cross-user inserts. At the HTTP layer a
+job the caller does not own returns `404` — indistinguishable from one that does not exist.
 
 ## Tests
 ```bash

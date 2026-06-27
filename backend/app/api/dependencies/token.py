@@ -3,9 +3,9 @@
 Topology: the Next.js app owns the Better Auth session (httpOnly cookies). Better Auth's
 ``jwt`` plugin issues a short-lived JWT whose ``sub`` claim is the authenticated user's id,
 signed **asymmetrically** (EdDSA by default). The browser sends that JWT to the API directly
-— in the ``billing.jwt`` cookie, or an ``Authorization: Bearer`` header — and the API verifies
-it here, then treats ``sub`` as the caller identity, which is propagated into the DB session
-for RLS.
+— in the ``billing.jwt`` cookie (``settings.AUTH_JWT_COOKIE_NAME``), or an
+``Authorization: Bearer`` header — and the API verifies it here, then treats ``sub`` as the
+caller identity, which is propagated into the DB session for RLS.
 
 The API holds **no signing secret**. It fetches the issuer's public keys from the JWKS
 endpoint (``AUTH_JWKS_URL``) and selects the right key by the token's ``kid``. Keys are cached

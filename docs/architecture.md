@@ -32,7 +32,7 @@ Four cooperating processes share **one** Row-Level-Security-enabled Postgres:
 ```mermaid
 graph LR
     B[Browser] -->|"same-origin: auth, /api/jwt-cookie"| W[Next.js web]
-    B -->|"cross-origin REST + SSE (bharath.jwt cookie)"| A[FastAPI api]
+    B -->|"cross-origin REST + SSE (billing.jwt cookie)"| A[FastAPI api]
     W -->|JWKS published at /api/auth/jwks| A
     A -->|"app role + SET LOCAL app.user_id"| P[(Postgres 16 + RLS)]
     K[worker ×N] -->|"claim/recover (is_worker) · process (user_id)"| P
@@ -42,7 +42,7 @@ graph LR
 ```
 
 **Trust boundary:** the browser holds only an `httpOnly` Better Auth session cookie plus an
-`httpOnly` API-token cookie (`bharath.jwt`). All privileged work (FastAPI, OpenAI, DB) happens
+`httpOnly` API-token cookie (`billing.jwt`). All privileged work (FastAPI, OpenAI, DB) happens
 server-side. The API and worker connect as a least-privilege **RLS-subject** DB role that can
 never bypass the policies.
 
@@ -61,8 +61,8 @@ sequenceDiagram
     B->>W: sign up / sign in (email+password)
     W->>DB: Better Auth verifies (native scrypt), sets session cookie
     B->>W: GET /api/jwt-cookie
-    W-->>B: Set-Cookie bharath.jwt (EdDSA JWT, httpOnly, 1h)
-    B->>A: POST /jobs/ (multipart PDF, cookie bharath.jwt)
+    W-->>B: Set-Cookie billing.jwt (EdDSA JWT, httpOnly, 1h)
+    B->>A: POST /jobs/ (multipart PDF, cookie billing.jwt)
     A->>A: verify JWT vs JWKS → user_id
     A->>DB: SET LOCAL app.user_id; INSERT job (status=pending)
     A-->>B: { job_id, status: pending }
@@ -84,11 +84,11 @@ sequenceDiagram
   `httpOnly` cookies under the `bharath.` prefix, stored in Postgres.
 - The **FastAPI API** does **not** share a session table. Instead Better Auth's `jwt` plugin
   issues a short-lived **EdDSA JWT** (`sub` = user id) and publishes the public keys at
-  `/api/auth/jwks`. The browser carries that JWT to the API in the `httpOnly` **`bharath.jwt`**
+  `/api/auth/jwks`. The browser carries that JWT to the API in the `httpOnly` **`billing.jwt`**
   cookie (1-hour lifetime), falling back to an `Authorization: Bearer` header.
 - The API verifies the JWT against the JWKS ([token.py](../backend/app/api/dependencies/token.py),
   PyJWT + `PyJWKClient`, `EdDSA`). It holds **no signing secret** — asymmetric verification only.
-  Cookie name is `settings.AUTH_JWT_COOKIE_NAME` (`bharath.jwt`), read in
+  Cookie name is `settings.AUTH_JWT_COOKIE_NAME` (`billing.jwt`), read in
   [auth.py](../backend/app/api/dependencies/auth.py).
 
 The browser→web cookie mint and the browser→API call are detailed in [frontend.md](frontend.md) §3.

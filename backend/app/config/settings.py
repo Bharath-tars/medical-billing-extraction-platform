@@ -50,7 +50,7 @@ class Settings(BaseSettings):
     AUTH_JWT_AUDIENCE: str | None = "http://localhost:3000"
     AUTH_JWT_ALGORITHM: str = "EdDSA"
     AUTH_JWT_LEEWAY_SECONDS: int = 30
-    AUTH_JWT_COOKIE_NAME: str = "bharath.jwt"
+    AUTH_JWT_COOKIE_NAME: str = "billing.jwt"
 
     # CORS: the browser now calls the API cross-origin (web origin -> API origin), so the API
     # must explicitly allow that origin with credentials. Never use "*" with credentials.

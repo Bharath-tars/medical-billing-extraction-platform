@@ -46,7 +46,7 @@ publishes the public keys at `/api/auth/jwks`.
 
 After sign-in (and on any `401`), the browser calls the Next.js route
 `frontend/app/api/jwt-cookie/route.ts`, which mints that JWT and stores it in an **`httpOnly`**
-`bharath.jwt` cookie (1-hour lifetime). The browser presents that cookie to the API, which
+`billing.jwt` cookie (1-hour lifetime). The browser presents that cookie to the API, which
 verifies it against the JWKS with PyJWT + `PyJWKClient`
 (`backend/app/api/dependencies/token.py`) and extracts the `user_id`
 (`backend/app/api/dependencies/auth.py`).
@@ -120,9 +120,12 @@ that need it.
 A request from user A can never read user B's rows even if an application `WHERE` clause is wrong
 or missing, because every `jobs` access is filtered by the `jobs_owner` policy against the
 transaction-local `app.user_id`, enforced by Postgres beneath the application — and the app role
-cannot bypass it. This is verified at **both** layers by
-`backend/tests/integration/test_rls_isolation.py`: through the API (user B gets `404` for user
-A's job) and directly as `billing_app` (selecting another user's row returns zero rows).
+cannot bypass it. This is proven by `backend/tests/integration/test_rls_isolation.py`, which
+runs as the `billing_app` role and asserts: user B's `get`/`list` cannot see user A's job; an
+unset identity is default-denied entirely; `WITH CHECK` blocks creating a row owned by another
+user; and the worker policy alone permits a cross-user claim. At the HTTP layer the API returns
+`404` for a job the caller does not own — because the service maps an invisible row to
+`JobNotFoundException` — so another user's job is indistinguishable from one that does not exist.
 
 ---
 
